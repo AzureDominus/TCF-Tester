@@ -10,6 +10,7 @@ interface QuestionCardProps {
   showFeedback: boolean;
   selectedDisplayIndex: number | null;
   correctAnswerOriginalIndex: number; // 0=A, 1=B, 2=C, 3=D
+  revealCorrect?: boolean;
 }
 
 export const QuestionCard: React.FC<QuestionCardProps> = ({
@@ -19,6 +20,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
   showFeedback,
   selectedDisplayIndex,
   correctAnswerOriginalIndex,
+  revealCorrect = true,
 }) => {
   const correctDisplayIndex = shuffledIndices.indexOf(correctAnswerOriginalIndex);
 
@@ -33,11 +35,6 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
         <h2 className="text-sm font-mono text-primary mb-2 uppercase tracking-wider">
           {question.prompt}
         </h2>
-        {/* If there was a separate question text, it would go here. 
-            Since prompt is often the instruction, we might want to display the options as the main content.
-            But sometimes the prompt IS the question. 
-            Let's assume prompt is the header.
-        */}
       </motion.div>
 
       <div className="space-y-3">
@@ -48,15 +45,18 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
           
           let stateStyles = "border-muted hover:border-white hover:bg-white/5";
           if (showFeedback) {
-            if (isCorrect) {
+            if (revealCorrect && isCorrect) {
               stateStyles = "border-primary bg-primary/10 text-primary";
-            } else if (isSelected && !isCorrect) {
+            } else if (revealCorrect && isSelected && !isCorrect) {
               stateStyles = "border-error bg-error/10 text-error";
+            } else if (isSelected) {
+               // Selected but not revealing correct yet (or delayed feedback mode)
+               stateStyles = "border-blue-500 bg-blue-500/20 text-blue-400";
             } else {
               stateStyles = "border-muted opacity-50";
             }
           } else if (isSelected) {
-            stateStyles = "border-primary bg-primary/20";
+            stateStyles = "border-blue-500 bg-blue-500/20 text-blue-400";
           }
 
           return (

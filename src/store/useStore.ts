@@ -225,7 +225,17 @@ export const useStore = create<StoreState>()(
     }),
     {
       name: 'tcf-tester-storage',
-      version: 1, // Increment version if needed for migration, but simple overwrite works for dev
+      version: 2,
+      migrate: (persistedState: any, version: number) => {
+        if (version === 0 || version === 1) {
+          // Reset session state if migrating from v1 as structure changed
+          return {
+            ...persistedState,
+            currentSession: null,
+          };
+        }
+        return persistedState as StoreState;
+      },
     }
   )
 );
