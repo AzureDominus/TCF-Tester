@@ -51,27 +51,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   reviewTestId,
 }) => {
   const [activeTab, setActiveTab] = useState<'stats' | 'questions' | 'history' | 'settings'>(initialTab);
-  const [examTypeFilter, setExamTypeFilter] = useState<ExamType | 'all'>('all');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [masteryFilter, setMasteryFilter] = useState<MasteryFilter>('all');
-  const [showMasteryDropdown, setShowMasteryDropdown] = useState(false);
-  const [showExamTypeDropdown, setShowExamTypeDropdown] = useState(false);
   const [showMobileNav, setShowMobileNav] = useState(false);
-
-  // Debounce search
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedSearch(searchQuery);
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [searchQuery]);
 
   // Handle mastery card clicks
   const handleMasteryClick = useCallback((filter: MasteryFilter) => {
     setMasteryFilter(filter);
     setActiveTab('questions');
-    // Navigate to questions tab - the filter is applied via state
   }, []);
 
   // Handle tab changes with navigation
@@ -227,167 +213,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         </div>
       </header>
 
-      {/* Filters Bar */}
-      <div className="sticky top-[125px] md:top-[140px] z-30 bg-secondary/80 backdrop-blur-lg border-b border-white/5">
-        <div className="max-w-7xl mx-auto px-4 md:px-6 py-3 flex flex-col md:flex-row items-stretch md:items-center gap-3 md:gap-4">
-          
-          {/* Filters Group */}
-          <div className="flex flex-wrap items-center gap-3">
-            {/* Exam Type Dropdown */}
-            <div className="relative shrink-0">
-              <button
-                onClick={() => setShowExamTypeDropdown(!showExamTypeDropdown)}
-                className={clsx(
-                  'flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-all whitespace-nowrap',
-                  examTypeFilter === 'all'
-                    ? 'bg-white/5 text-white border border-white/10 hover:bg-white/10'
-                    : 'bg-primary/10 text-primary border border-primary/30'
-                )}
-              >
-                {examTypeFilter === 'all' && <Database className="w-4 h-4" />}
-                {examTypeFilter === 'oral' && <Headphones className="w-4 h-4" />}
-                {examTypeFilter === 'reading' && <BookOpen className="w-4 h-4" />}
-                <span className="capitalize">
-                  {examTypeFilter === 'all' ? 'All Exams' : examTypeFilter === 'oral' ? 'Oral' : 'Reading'}
-                </span>
-                <ChevronDown className={clsx('w-4 h-4 transition-transform', showExamTypeDropdown && 'rotate-180')} />
-              </button>
-
-              <AnimatePresence>
-                {showExamTypeDropdown && (
-                  <>
-                    <div className="fixed inset-0 z-10" onClick={() => setShowExamTypeDropdown(false)} />
-                    <motion.div
-                      initial={{ opacity: 0, y: -10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -10 }}
-                      transition={{ duration: 0.15 }}
-                      className="absolute top-full left-0 mt-2 w-40 bg-secondary border border-white/10 rounded-lg shadow-xl overflow-hidden z-20"
-                    >
-                      <button
-                        onClick={() => { setExamTypeFilter('all'); setShowExamTypeDropdown(false); }}
-                        className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-white hover:bg-white/5 text-left"
-                      >
-                        <Database className="w-4 h-4 text-muted" />
-                        All Exams
-                      </button>
-                      <button
-                        onClick={() => { setExamTypeFilter('oral'); setShowExamTypeDropdown(false); }}
-                        className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-white hover:bg-white/5 text-left"
-                      >
-                        <Headphones className="w-4 h-4 text-primary" />
-                        Oral
-                      </button>
-                      <button
-                        onClick={() => { setExamTypeFilter('reading'); setShowExamTypeDropdown(false); }}
-                        className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-white hover:bg-white/5 text-left"
-                      >
-                        <BookOpen className="w-4 h-4 text-primary" />
-                        Reading
-                      </button>
-                    </motion.div>
-                  </>
-                )}
-              </AnimatePresence>
-            </div>
-
-            {activeTab === 'questions' && (
-              <div className="relative shrink-0">
-                <button
-                  onClick={() => setShowMasteryDropdown(!showMasteryDropdown)}
-                  className={clsx(
-                    'flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-all whitespace-nowrap',
-                    masteryFilter === 'all'
-                      ? 'bg-white/5 text-white border border-white/10 hover:bg-white/10'
-                      : 'bg-primary/10 text-primary border border-primary/30'
-                  )}
-                >
-                  {masteryFilter === 'all' && <Filter className="w-4 h-4" />}
-                  {masteryFilter === 'mastered' && <Target className="w-4 h-4" />}
-                  {masteryFilter === 'learning' && <GraduationCap className="w-4 h-4" />}
-                  {masteryFilter === 'new' && <Sparkles className="w-4 h-4" />}
-                  {masteryFilter === 'struggling' && <AlertTriangle className="w-4 h-4" />}
-                  <span className="capitalize">{masteryFilter === 'all' ? 'All Levels' : masteryFilter}</span>
-                  <ChevronDown className={clsx('w-4 h-4 transition-transform', showMasteryDropdown && 'rotate-180')} />
-                </button>
-
-                <AnimatePresence>
-                  {showMasteryDropdown && (
-                    <>
-                      <div className="fixed inset-0 z-10" onClick={() => setShowMasteryDropdown(false)} />
-                      <motion.div
-                        initial={{ opacity: 0, y: -10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -10 }}
-                        transition={{ duration: 0.15 }}
-                        className="absolute top-full left-0 mt-2 w-48 bg-secondary border border-white/10 rounded-lg shadow-xl overflow-hidden z-20"
-                      >
-                        <button
-                          onClick={() => { setMasteryFilter('all'); setShowMasteryDropdown(false); }}
-                          className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-white hover:bg-white/5 text-left"
-                        >
-                          <Filter className="w-4 h-4 text-muted" />
-                          All Levels
-                        </button>
-                        <button
-                          onClick={() => { setMasteryFilter('mastered'); setShowMasteryDropdown(false); }}
-                          className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-white hover:bg-white/5 text-left"
-                        >
-                          <Target className="w-4 h-4 text-green-400" />
-                          Mastered
-                        </button>
-                        <button
-                          onClick={() => { setMasteryFilter('learning'); setShowMasteryDropdown(false); }}
-                          className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-white hover:bg-white/5 text-left"
-                        >
-                          <GraduationCap className="w-4 h-4 text-yellow-400" />
-                          Learning
-                        </button>
-                        <button
-                          onClick={() => { setMasteryFilter('new'); setShowMasteryDropdown(false); }}
-                          className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-white hover:bg-white/5 text-left"
-                        >
-                          <Sparkles className="w-4 h-4 text-blue-400" />
-                          New
-                        </button>
-                        <button
-                          onClick={() => { setMasteryFilter('struggling'); setShowMasteryDropdown(false); }}
-                          className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-white hover:bg-white/5 text-left"
-                        >
-                          <AlertTriangle className="w-4 h-4 text-red-400" />
-                          Struggling
-                        </button>
-                      </motion.div>
-                    </>
-                  )}
-                </AnimatePresence>
-              </div>
-            )}
-          </div>
-
-          {activeTab === 'questions' && (
-            <div className="relative flex-1 w-full md:w-auto md:max-w-md">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" />
-              <input
-                type="text"
-                placeholder="Search questions..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full bg-background border border-white/10 rounded-lg pl-10 pr-4 py-2 text-sm focus:border-primary outline-none transition-colors focus:bg-white/5"
-              />
-              {searchQuery && (
-                <button
-                  onClick={() => setSearchQuery('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-white"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              )}
-            </div>
-          )}
-        </div>
-      </div>
-
       {/* Content */}
       <main className="max-w-7xl mx-auto px-4 md:px-6 py-8 pb-24">
         <AnimatePresence mode="wait">
@@ -400,7 +225,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               transition={{ duration: 0.2 }}
             >
               <StatsPanel
-                examTypeFilter={examTypeFilter}
                 onMasteryClick={handleMasteryClick}
               />
             </motion.div>
@@ -414,8 +238,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               transition={{ duration: 0.2 }}
             >
               <QuestionsPanel
-                examTypeFilter={examTypeFilter}
-                searchQuery={debouncedSearch}
                 masteryFilter={masteryFilter}
                 onMasteryFilterChange={setMasteryFilter}
               />
@@ -430,7 +252,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               transition={{ duration: 0.2 }}
             >
               <HistoryPanel
-                examTypeFilter={examTypeFilter}
                 reviewTestId={reviewTestId}
               />
             </motion.div>
@@ -459,12 +280,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
 // ============ Stats Panel ============
 const StatsPanel = ({
-  examTypeFilter,
   onMasteryClick,
 }: {
-  examTypeFilter: ExamType | 'all';
   onMasteryClick: (filter: MasteryFilter) => void;
 }) => {
+  const [examTypeFilter, setExamTypeFilter] = useState<ExamType | 'all'>('all');
+  const [showExamTypeDropdown, setShowExamTypeDropdown] = useState(false);
   const userStats = useLiveQuery(() => db.userStats.get(1), []);
   const questionStats = useLiveQuery(async () => {
     const allStats = await db.questionStats.toArray();
@@ -510,7 +331,67 @@ const StatsPanel = ({
     <div className="space-y-8">
       {/* Overview Stats */}
       <section>
-        <h2 className="text-xl font-display font-bold mb-4">Overview</h2>
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-xl font-display font-bold">Overview</h2>
+          
+          <div className="relative">
+            <button
+              onClick={() => setShowExamTypeDropdown(!showExamTypeDropdown)}
+              className={clsx(
+                'flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all whitespace-nowrap',
+                examTypeFilter === 'all'
+                  ? 'bg-secondary text-white border border-white/10 hover:bg-white/5'
+                  : 'bg-primary/10 text-primary border border-primary/30'
+              )}
+            >
+              {examTypeFilter === 'all' && <Database className="w-4 h-4" />}
+              {examTypeFilter === 'oral' && <Headphones className="w-4 h-4" />}
+              {examTypeFilter === 'reading' && <BookOpen className="w-4 h-4" />}
+              <span className="capitalize">
+                {examTypeFilter === 'all' ? 'All Exams' : examTypeFilter === 'oral' ? 'Oral' : 'Reading'}
+              </span>
+              <ChevronDown className={clsx('w-4 h-4 transition-transform', showExamTypeDropdown && 'rotate-180')} />
+            </button>
+
+            <AnimatePresence>
+              {showExamTypeDropdown && (
+                <>
+                  <div className="fixed inset-0 z-10" onClick={() => setShowExamTypeDropdown(false)} />
+                  <motion.div
+                    initial={{ opacity: 0, y: -10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -10 }}
+                    transition={{ duration: 0.15 }}
+                    className="absolute top-full right-0 mt-2 w-48 bg-secondary border border-white/10 rounded-xl shadow-xl overflow-hidden z-20"
+                  >
+                    <button
+                      onClick={() => { setExamTypeFilter('all'); setShowExamTypeDropdown(false); }}
+                      className="w-full flex items-center gap-3 px-4 py-3 text-sm font-medium text-white hover:bg-white/5 text-left"
+                    >
+                      <Database className="w-4 h-4 text-muted" />
+                      All Exams
+                    </button>
+                    <button
+                      onClick={() => { setExamTypeFilter('oral'); setShowExamTypeDropdown(false); }}
+                      className="w-full flex items-center gap-3 px-4 py-3 text-sm font-medium text-white hover:bg-white/5 text-left"
+                    >
+                      <Headphones className="w-4 h-4 text-primary" />
+                      Oral
+                    </button>
+                    <button
+                      onClick={() => { setExamTypeFilter('reading'); setShowExamTypeDropdown(false); }}
+                      className="w-full flex items-center gap-3 px-4 py-3 text-sm font-medium text-white hover:bg-white/5 text-left"
+                    >
+                      <BookOpen className="w-4 h-4 text-primary" />
+                      Reading
+                    </button>
+                  </motion.div>
+                </>
+              )}
+            </AnimatePresence>
+          </div>
+        </div>
+
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <StatCard
             label="Total Questions"
@@ -730,15 +611,17 @@ const ClickableMasteryCard = ({
 const QUESTIONS_PER_PAGE = 20;
 
 const QuestionsPanel = ({
-  examTypeFilter,
-  searchQuery,
   masteryFilter,
+  onMasteryFilterChange,
 }: {
-  examTypeFilter: ExamType | 'all';
-  searchQuery: string;
   masteryFilter: MasteryFilter;
   onMasteryFilterChange: (filter: MasteryFilter) => void;
 }) => {
+  const [examTypeFilter, setExamTypeFilter] = useState<ExamType | 'all'>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [showExamTypeDropdown, setShowExamTypeDropdown] = useState(false);
+  const [showMasteryDropdown, setShowMasteryDropdown] = useState(false);
+
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
 
@@ -809,7 +692,163 @@ const QuestionsPanel = ({
   const handleNextPage = () => setCurrentPage((p) => Math.min(totalPages, p + 1));
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
+      {/* Filters Section */}
+      <div className="space-y-4">
+        {/* Search Bar */}
+        <div className="relative w-full">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" />
+          <input
+            type="text"
+            placeholder="Search questions..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full bg-secondary border border-white/10 rounded-xl pl-10 pr-4 py-3 text-sm focus:border-primary outline-none transition-colors focus:bg-white/5"
+          />
+          {searchQuery && (
+            <button
+              onClick={() => setSearchQuery('')}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-white p-1"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+
+        {/* Filter Chips */}
+        <div className="flex flex-wrap items-center gap-3">
+          {/* Exam Type Dropdown */}
+          <div className="relative">
+            <button
+              onClick={() => setShowExamTypeDropdown(!showExamTypeDropdown)}
+              className={clsx(
+                'flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all whitespace-nowrap',
+                examTypeFilter === 'all'
+                  ? 'bg-secondary text-white border border-white/10 hover:bg-white/5'
+                  : 'bg-primary/10 text-primary border border-primary/30'
+              )}
+            >
+              {examTypeFilter === 'all' && <Database className="w-4 h-4" />}
+              {examTypeFilter === 'oral' && <Headphones className="w-4 h-4" />}
+              {examTypeFilter === 'reading' && <BookOpen className="w-4 h-4" />}
+              <span className="capitalize">
+                {examTypeFilter === 'all' ? 'All Exams' : examTypeFilter === 'oral' ? 'Oral' : 'Reading'}
+              </span>
+              <ChevronDown className={clsx('w-4 h-4 transition-transform', showExamTypeDropdown && 'rotate-180')} />
+            </button>
+
+            <AnimatePresence>
+              {showExamTypeDropdown && (
+                <>
+                  <div className="fixed inset-0 z-10" onClick={() => setShowExamTypeDropdown(false)} />
+                  <motion.div
+                    initial={{ opacity: 0, y: -10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -10 }}
+                    transition={{ duration: 0.15 }}
+                    className="absolute top-full left-0 mt-2 w-48 bg-secondary border border-white/10 rounded-xl shadow-xl overflow-hidden z-20"
+                  >
+                    <button
+                      onClick={() => { setExamTypeFilter('all'); setShowExamTypeDropdown(false); }}
+                      className="w-full flex items-center gap-3 px-4 py-3 text-sm font-medium text-white hover:bg-white/5 text-left"
+                    >
+                      <Database className="w-4 h-4 text-muted" />
+                      All Exams
+                    </button>
+                    <button
+                      onClick={() => { setExamTypeFilter('oral'); setShowExamTypeDropdown(false); }}
+                      className="w-full flex items-center gap-3 px-4 py-3 text-sm font-medium text-white hover:bg-white/5 text-left"
+                    >
+                      <Headphones className="w-4 h-4 text-primary" />
+                      Oral
+                    </button>
+                    <button
+                      onClick={() => { setExamTypeFilter('reading'); setShowExamTypeDropdown(false); }}
+                      className="w-full flex items-center gap-3 px-4 py-3 text-sm font-medium text-white hover:bg-white/5 text-left"
+                    >
+                      <BookOpen className="w-4 h-4 text-primary" />
+                      Reading
+                    </button>
+                  </motion.div>
+                </>
+              )}
+            </AnimatePresence>
+          </div>
+
+          {/* Mastery Dropdown */}
+          <div className="relative">
+            <button
+              onClick={() => setShowMasteryDropdown(!showMasteryDropdown)}
+              className={clsx(
+                'flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all whitespace-nowrap',
+                masteryFilter === 'all'
+                  ? 'bg-secondary text-white border border-white/10 hover:bg-white/5'
+                  : 'bg-primary/10 text-primary border border-primary/30'
+              )}
+            >
+              {masteryFilter === 'all' && <Filter className="w-4 h-4" />}
+              {masteryFilter === 'mastered' && <Target className="w-4 h-4" />}
+              {masteryFilter === 'learning' && <GraduationCap className="w-4 h-4" />}
+              {masteryFilter === 'new' && <Sparkles className="w-4 h-4" />}
+              {masteryFilter === 'struggling' && <AlertTriangle className="w-4 h-4" />}
+              <span className="capitalize">{masteryFilter === 'all' ? 'All Levels' : masteryFilter}</span>
+              <ChevronDown className={clsx('w-4 h-4 transition-transform', showMasteryDropdown && 'rotate-180')} />
+            </button>
+
+            <AnimatePresence>
+              {showMasteryDropdown && (
+                <>
+                  <div className="fixed inset-0 z-10" onClick={() => setShowMasteryDropdown(false)} />
+                  <motion.div
+                    initial={{ opacity: 0, y: -10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -10 }}
+                    transition={{ duration: 0.15 }}
+                    className="absolute top-full left-0 mt-2 w-48 bg-secondary border border-white/10 rounded-xl shadow-xl overflow-hidden z-20"
+                  >
+                    <button
+                      onClick={() => { onMasteryFilterChange('all'); setShowMasteryDropdown(false); }}
+                      className="w-full flex items-center gap-3 px-4 py-3 text-sm font-medium text-white hover:bg-white/5 text-left"
+                    >
+                      <Filter className="w-4 h-4 text-muted" />
+                      All Levels
+                    </button>
+                    <button
+                      onClick={() => { onMasteryFilterChange('mastered'); setShowMasteryDropdown(false); }}
+                      className="w-full flex items-center gap-3 px-4 py-3 text-sm font-medium text-white hover:bg-white/5 text-left"
+                    >
+                      <Target className="w-4 h-4 text-green-400" />
+                      Mastered
+                    </button>
+                    <button
+                      onClick={() => { onMasteryFilterChange('learning'); setShowMasteryDropdown(false); }}
+                      className="w-full flex items-center gap-3 px-4 py-3 text-sm font-medium text-white hover:bg-white/5 text-left"
+                    >
+                      <GraduationCap className="w-4 h-4 text-yellow-400" />
+                      Learning
+                    </button>
+                    <button
+                      onClick={() => { onMasteryFilterChange('new'); setShowMasteryDropdown(false); }}
+                      className="w-full flex items-center gap-3 px-4 py-3 text-sm font-medium text-white hover:bg-white/5 text-left"
+                    >
+                      <Sparkles className="w-4 h-4 text-blue-400" />
+                      New
+                    </button>
+                    <button
+                      onClick={() => { onMasteryFilterChange('struggling'); setShowMasteryDropdown(false); }}
+                      className="w-full flex items-center gap-3 px-4 py-3 text-sm font-medium text-white hover:bg-white/5 text-left"
+                    >
+                      <AlertTriangle className="w-4 h-4 text-red-400" />
+                      Struggling
+                    </button>
+                  </motion.div>
+                </>
+              )}
+            </AnimatePresence>
+          </div>
+        </div>
+      </div>
+
       {/* Results count and pagination */}
       <div className="flex items-center justify-between flex-wrap gap-4">
         <p className="text-sm text-muted">
@@ -1073,13 +1112,13 @@ const AdminQuestionCard = ({
 
 // ============ History Panel with Review ============
 const HistoryPanel = ({
-  examTypeFilter,
   reviewTestId,
 }: {
-  examTypeFilter: ExamType | 'all';
   reviewTestId?: string;
 }) => {
+  const [examTypeFilter, setExamTypeFilter] = useState<ExamType | 'all'>('all');
   const [selectedResultId, setSelectedResultId] = useState<string | null>(reviewTestId || null);
+  const [showExamTypeDropdown, setShowExamTypeDropdown] = useState(false);
 
   const examResults = useLiveQuery(async () => {
     const results = await db.examResults.orderBy('completedAt').reverse().toArray();
@@ -1103,31 +1142,89 @@ const HistoryPanel = ({
     );
   }
 
-  if (!examResults || examResults.length === 0) {
-    return (
-      <div className="text-center py-12 text-muted">
-        <History className="w-12 h-12 mx-auto mb-4 opacity-50" />
-        <p>No test history yet</p>
-        <p className="text-sm">Complete some tests to see your history here</p>
-      </div>
-    );
-  }
-
   return (
-    <div className="space-y-4">
-      <p className="text-sm text-muted">
-        Showing {examResults.length} test results
-      </p>
+    <div className="space-y-6">
+      {/* Filters */}
+      <div className="flex items-center justify-between flex-wrap gap-4">
+        <div className="relative">
+          <button
+            onClick={() => setShowExamTypeDropdown(!showExamTypeDropdown)}
+            className={clsx(
+              'flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all whitespace-nowrap',
+              examTypeFilter === 'all'
+                ? 'bg-secondary text-white border border-white/10 hover:bg-white/5'
+                : 'bg-primary/10 text-primary border border-primary/30'
+            )}
+          >
+            {examTypeFilter === 'all' && <Database className="w-4 h-4" />}
+            {examTypeFilter === 'oral' && <Headphones className="w-4 h-4" />}
+            {examTypeFilter === 'reading' && <BookOpen className="w-4 h-4" />}
+            <span className="capitalize">
+              {examTypeFilter === 'all' ? 'All Exams' : examTypeFilter === 'oral' ? 'Oral' : 'Reading'}
+            </span>
+            <ChevronDown className={clsx('w-4 h-4 transition-transform', showExamTypeDropdown && 'rotate-180')} />
+          </button>
 
-      <div className="space-y-3">
-        {examResults.map((result) => (
-          <HistoryCard
-            key={result.id}
-            result={result}
-            onReview={() => setSelectedResultId(result.id)}
-          />
-        ))}
+          <AnimatePresence>
+            {showExamTypeDropdown && (
+              <>
+                <div className="fixed inset-0 z-10" onClick={() => setShowExamTypeDropdown(false)} />
+                <motion.div
+                  initial={{ opacity: 0, y: -10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -10 }}
+                  transition={{ duration: 0.15 }}
+                  className="absolute top-full left-0 mt-2 w-48 bg-secondary border border-white/10 rounded-xl shadow-xl overflow-hidden z-20"
+                >
+                  <button
+                    onClick={() => { setExamTypeFilter('all'); setShowExamTypeDropdown(false); }}
+                    className="w-full flex items-center gap-3 px-4 py-3 text-sm font-medium text-white hover:bg-white/5 text-left"
+                  >
+                    <Database className="w-4 h-4 text-muted" />
+                    All Exams
+                  </button>
+                  <button
+                    onClick={() => { setExamTypeFilter('oral'); setShowExamTypeDropdown(false); }}
+                    className="w-full flex items-center gap-3 px-4 py-3 text-sm font-medium text-white hover:bg-white/5 text-left"
+                  >
+                    <Headphones className="w-4 h-4 text-primary" />
+                    Oral
+                  </button>
+                  <button
+                    onClick={() => { setExamTypeFilter('reading'); setShowExamTypeDropdown(false); }}
+                    className="w-full flex items-center gap-3 px-4 py-3 text-sm font-medium text-white hover:bg-white/5 text-left"
+                  >
+                    <BookOpen className="w-4 h-4 text-primary" />
+                    Reading
+                  </button>
+                </motion.div>
+              </>
+            )}
+          </AnimatePresence>
+        </div>
+
+        <p className="text-sm text-muted">
+          Showing {examResults?.length || 0} test results
+        </p>
       </div>
+
+      {(!examResults || examResults.length === 0) ? (
+        <div className="text-center py-12 text-muted">
+          <History className="w-12 h-12 mx-auto mb-4 opacity-50" />
+          <p>No test history yet</p>
+          <p className="text-sm">Complete some tests to see your history here</p>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {examResults.map((result) => (
+            <HistoryCard
+              key={result.id}
+              result={result}
+              onReview={() => setSelectedResultId(result.id)}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 };
