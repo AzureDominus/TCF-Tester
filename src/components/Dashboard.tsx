@@ -5,12 +5,10 @@ import {
   useDueForReviewCounts,
   useUserStats,
   useRecentMistakeCounts,
-  resetAllStats,
 } from '../store/useStore';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Play,
-  RotateCcw,
   BarChart2,
   Brain,
   Headphones,
@@ -19,14 +17,11 @@ import {
   Target,
   Shuffle,
   AlertCircle,
-  Settings,
   ArrowRight,
-  HelpCircle,
+  X,
 } from 'lucide-react';
 import { clsx } from 'clsx';
-import { Link } from '@tanstack/react-router';
 import type { ExamType } from '../types';
-
 export const Dashboard: React.FC = () => {
   const { startTest, isLoading, isDbReady } = useStore();
   const questionCounts = useQuestionCounts();
@@ -207,32 +202,6 @@ export const Dashboard: React.FC = () => {
       </div>
 
       <div className="border-t border-white/10 pt-8 space-y-6">
-        <h3 className="text-xl font-display font-bold">Settings</h3>
-
-        <div className="flex flex-wrap gap-4">
-          <Link
-            to="/admin"
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl border border-white/20 text-white hover:border-primary hover:text-primary transition-all"
-          >
-            <Settings size={18} />
-            Admin Dashboard
-          </Link>
-          <Link
-            to="/help"
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl border border-white/20 text-white hover:border-primary hover:text-primary transition-all"
-          >
-            <HelpCircle size={18} />
-            How It Works
-          </Link>
-          <Button
-            onClick={() => resetAllStats()}
-            variant="danger"
-            icon={<RotateCcw size={18} />}
-          >
-            Reset All Progress
-          </Button>
-        </div>
-
         <div className="text-sm text-muted space-y-1">
           <p>
             Total Questions: {questionCounts?.total || 0} (Oral:{' '}
@@ -277,23 +246,33 @@ export const Dashboard: React.FC = () => {
       {/* Custom Start Modal */}
       <AnimatePresence>
         {showCustomStart && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-            <motion.div
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.9, opacity: 0 }}
-              className="bg-secondary w-full max-w-md p-8 rounded-2xl border border-white/10"
-            >
-              <h3 className="text-2xl font-display font-bold mb-6">
-                Custom {selectedExamType === 'oral' ? 'Oral' : 'Reading'} Test
-              </h3>
-              <CustomStartForm
-                initialExamType={selectedExamType}
-                maxQuestionsOral={questionCounts?.oral || 0}
-                maxQuestionsReading={questionCounts?.reading || 0}
-                onClose={() => setShowCustomStart(false)}
-              />
-            </motion.div>
+          <div className="fixed inset-0 z-50 overflow-y-auto bg-black/80 backdrop-blur-sm">
+            <div className="flex min-h-full items-center justify-center p-4 text-center">
+              <motion.div
+                initial={{ scale: 0.9, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ scale: 0.9, opacity: 0 }}
+                className="w-full max-w-md transform overflow-hidden rounded-2xl bg-secondary p-6 text-left align-middle shadow-xl border border-white/10 transition-all my-8"
+              >
+                <div className="flex items-center justify-between mb-6">
+                  <h3 className="text-2xl font-display font-bold">
+                    Custom {selectedExamType === 'oral' ? 'Oral' : 'Reading'} Test
+                  </h3>
+                  <button 
+                    onClick={() => setShowCustomStart(false)}
+                    className="p-2 rounded-full hover:bg-white/10 transition-colors"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+                <CustomStartForm
+                  initialExamType={selectedExamType}
+                  maxQuestionsOral={questionCounts?.oral || 0}
+                  maxQuestionsReading={questionCounts?.reading || 0}
+                  onClose={() => setShowCustomStart(false)}
+                />
+              </motion.div>
+            </div>
           </div>
         )}
       </AnimatePresence>
@@ -715,33 +694,3 @@ const ActionButton = ({
   </button>
 );
 
-const Button = ({
-  onClick,
-  children,
-  variant = 'default',
-  icon,
-}: {
-  onClick: () => void;
-  children: React.ReactNode;
-  variant?: 'default' | 'outline' | 'danger';
-  icon?: React.ReactNode;
-}) => {
-  const variants = {
-    default: 'bg-white text-black hover:bg-gray-200',
-    outline: 'border border-white/20 hover:bg-white/10',
-    danger: 'border border-error/50 text-error hover:bg-error/10',
-  };
-
-  return (
-    <button
-      onClick={onClick}
-      className={clsx(
-        'px-4 py-2 rounded-lg font-medium flex items-center gap-2 transition-colors',
-        variants[variant]
-      )}
-    >
-      {icon}
-      {children}
-    </button>
-  );
-};
