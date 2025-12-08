@@ -21,6 +21,7 @@ import {
   AlertCircle,
   Settings,
   ArrowRight,
+  HelpCircle,
 } from 'lucide-react';
 import { clsx } from 'clsx';
 import { Link } from '@tanstack/react-router';
@@ -52,8 +53,8 @@ export const Dashboard: React.FC = () => {
     });
   };
 
-  const handleStartPractice = (examType: ExamType, mode: 'all' | 'spaced-repetition' | 'random' | 'recent-mistakes') => {
-    const count = mode === 'all' || mode === 'random' ? 20 : 0;
+  const handleStartPractice = (examType: ExamType, mode: 'all' | 'spaced-repetition' | 'random' | 'recent-mistakes', countOverride?: number) => {
+    const count = countOverride ?? (mode === 'all' || mode === 'random' ? 20 : 0);
     startTest({
       mode,
       examType,
@@ -90,7 +91,7 @@ export const Dashboard: React.FC = () => {
         </p>
       </header>
 
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
         <StatCard
           label="Accuracy"
           value={`${accuracy}%`}
@@ -235,6 +236,13 @@ export const Dashboard: React.FC = () => {
           >
             <Settings size={18} />
             Admin Dashboard
+          </Link>
+          <Link
+            to="/help"
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl border border-white/20 text-white hover:border-primary hover:text-primary transition-all"
+          >
+            <HelpCircle size={18} />
+            How It Works
           </Link>
           <Button
             onClick={() => resetAllStats()}
@@ -387,7 +395,7 @@ interface ExamTypeCardProps {
   questionCount: number;
   dueCount: number;
   onStartExam: () => void;
-  onStartPractice: (mode: 'all' | 'spaced-repetition') => void;
+  onStartPractice: (mode: 'all' | 'spaced-repetition', count?: number) => void;
   isLoading: boolean;
 }
 
@@ -445,9 +453,9 @@ const ExamTypeCard: React.FC<ExamTypeCardProps> = ({
         </button>
         <div className="grid grid-cols-2 gap-3">
           <button
-            onClick={() => onStartPractice('all')}
+            onClick={() => onStartPractice('spaced-repetition', 20)}
             disabled={isLoading || questionCount === 0}
-            className="py-2 rounded-lg font-medium border border-white/20 hover:border-white hover:bg-white/5 transition-colors text-sm disabled:opacity-50"
+            className="py-2 rounded-lg font-medium bg-white/10 hover:bg-white/20 transition-colors text-sm disabled:opacity-50"
           >
             Quick 20
           </button>
@@ -476,11 +484,12 @@ const CustomStartForm = ({
   const [count, setCount] = useState<number | string>(Math.min(10, maxQuestions));
   const [immediateFeedback, setImmediateFeedback] = useState(true);
   const [timedAudio, setTimedAudio] = useState(examType === 'oral'); // Default on for oral
+  const [useSpacedRepetition, setUseSpacedRepetition] = useState(true);
 
   const handleStart = () => {
     const finalCount = typeof count === 'string' ? parseInt(count) || 1 : count;
     startTest({
-      mode: 'custom',
+      mode: useSpacedRepetition ? 'spaced-repetition' : 'random',
       examType,
       questionCount: Math.min(Math.max(1, finalCount), maxQuestions),
       showFeedbackImmediate: immediateFeedback,
@@ -512,6 +521,29 @@ const CustomStartForm = ({
           className="w-full bg-background border border-white/10 rounded-lg p-3 text-white focus:border-primary outline-none"
         />
         <p className="text-xs text-muted mt-1">Max: {maxQuestions}</p>
+      </div>
+
+      <div className="flex items-center justify-between">
+        <div>
+          <label className="text-sm font-medium text-white block">
+            Smart Review
+          </label>
+          <p className="text-xs text-muted">Prioritize due questions</p>
+        </div>
+        <button
+          onClick={() => setUseSpacedRepetition(!useSpacedRepetition)}
+          className={clsx(
+            'w-12 h-6 rounded-full transition-colors relative',
+            useSpacedRepetition ? 'bg-primary' : 'bg-white/20'
+          )}
+        >
+          <div
+            className={clsx(
+              'w-4 h-4 bg-black rounded-full absolute top-1 transition-all',
+              useSpacedRepetition ? 'left-7' : 'left-1'
+            )}
+          />
+        </button>
       </div>
 
       <div className="flex items-center justify-between">

@@ -79,17 +79,34 @@ export const useStore = create<UIState>((set, get) => ({
 
         // Get questions due for review
         const dueQuestions: string[] = [];
+        const notDueQuestions: string[] = [];
+        
         for (const q of availableQuestions) {
           const stats = await db.questionStats.get(q.id);
           if (!stats || stats.nextReviewAt <= now) {
             dueQuestions.push(q.id);
+          } else {
+            notDueQuestions.push(q.id);
           }
         }
 
-        sessionQuestionIds =
-          dueQuestions.length > 0
-            ? dueQuestions
-            : availableQuestions.map((q) => q.id);
+        if (config.questionCount > 0) {
+          // If we have a specific count, prioritize due questions then fill with others
+          sessionQuestionIds = [...dueQuestions];
+          
+          // If we need more questions to meet the count
+          if (sessionQuestionIds.length < config.questionCount) {
+            const shuffledNotDue = notDueQuestions.sort(() => Math.random() - 0.5);
+            sessionQuestionIds.push(...shuffledNotDue);
+          }
+        } else {
+          // If no count specified (e.g. "Due" button), just show due questions
+          // Fallback to all if none are due
+          sessionQuestionIds =
+            dueQuestions.length > 0
+              ? dueQuestions
+              : availableQuestions.map((q) => q.id);
+        }
       } else if (config.mode === 'random') {
         // Pure random mode - just shuffle all available questions
         sessionQuestionIds = availableQuestions.map((q) => q.id);

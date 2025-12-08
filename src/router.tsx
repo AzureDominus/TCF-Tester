@@ -13,6 +13,7 @@ import { Dashboard } from './components/Dashboard';
 import { TestSession } from './components/TestSession';
 import { SessionSummary } from './components/SessionSummary';
 import { AdminDashboard } from './components/AdminDashboard';
+import { HelpPage } from './components/HelpPage';
 import { useStore } from './store/useStore';
 
 // Page transition variants
@@ -121,6 +122,12 @@ const reviewTestRoute = createRoute({
   },
 });
 
+const helpRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/help',
+  component: HelpPage,
+});
+
 // Route tree
 const routeTree = rootRoute.addChildren([
   indexRoute,
@@ -129,6 +136,7 @@ const routeTree = rootRoute.addChildren([
   adminQuestionsRoute,
   adminHistoryRoute,
   reviewTestRoute,
+  helpRoute,
 ]);
 
 // Create the router

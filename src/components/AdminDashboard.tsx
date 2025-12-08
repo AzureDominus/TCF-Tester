@@ -84,7 +84,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     <div className="min-h-screen bg-background">
       {/* Header */}
       <header className="sticky top-0 z-40 bg-background/80 backdrop-blur-lg border-b border-white/10">
-        <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+        <div className="max-w-7xl mx-auto px-4 py-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <Link to="/" className="p-2 rounded-lg hover:bg-white/10 transition-colors">
               <Home className="w-5 h-5" />
@@ -93,7 +93,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </div>
           
           {/* Tab Navigation */}
-          <nav className="flex gap-2">
+          <nav className="flex gap-2 overflow-x-auto pb-1 md:pb-0 no-scrollbar">
             <TabButton
               active={activeTab === 'stats'}
               onClick={() => handleTabChange('stats')}
