@@ -25,6 +25,9 @@ import {
   Brain,
   Filter,
   X,
+  Sparkles,
+  AlertTriangle,
+  GraduationCap,
 } from 'lucide-react';
 import { clsx } from 'clsx';
 import { db, type DbQuestion, type DbQuestionStats, type DbExamResult } from '../db/database';
@@ -50,6 +53,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [masteryFilter, setMasteryFilter] = useState<MasteryFilter>('all');
+  const [showMasteryDropdown, setShowMasteryDropdown] = useState(false);
 
   // Debounce search
   useEffect(() => {
@@ -117,7 +121,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           <select
             value={examTypeFilter}
             onChange={(e) => setExamTypeFilter(e.target.value as ExamType | 'all')}
-            className="bg-background border border-white/10 rounded-lg px-3 py-2 text-sm"
+            className="bg-background border border-white/10 rounded-lg px-3 py-2 text-sm hover:border-white/20 focus:border-primary outline-none transition-colors cursor-pointer"
           >
             <option value="all">All Exams</option>
             <option value="oral">Oral</option>
@@ -126,6 +130,131 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
           {activeTab === 'questions' && (
             <>
+              {/* Mastery Filter Dropdown */}
+              <div className="relative">
+                <button
+                  onClick={() => setShowMasteryDropdown(!showMasteryDropdown)}
+                  className={clsx(
+                    'flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium transition-all',
+                    masteryFilter === 'all'
+                      ? 'bg-primary/20 text-primary border border-primary/30'
+                      : masteryFilter === 'mastered'
+                      ? 'bg-green-500/20 text-green-400 border border-green-500/30'
+                      : masteryFilter === 'learning'
+                      ? 'bg-yellow-500/20 text-yellow-400 border border-yellow-500/30'
+                      : masteryFilter === 'new'
+                      ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30'
+                      : 'bg-red-500/20 text-red-400 border border-red-500/30'
+                  )}
+                >
+                  {masteryFilter === 'all' && <Filter className="w-4 h-4" />}
+                  {masteryFilter === 'mastered' && <Target className="w-4 h-4" />}
+                  {masteryFilter === 'learning' && <GraduationCap className="w-4 h-4" />}
+                  {masteryFilter === 'new' && <Sparkles className="w-4 h-4" />}
+                  {masteryFilter === 'struggling' && <AlertTriangle className="w-4 h-4" />}
+                  <span className="capitalize">{masteryFilter === 'all' ? 'All Levels' : masteryFilter}</span>
+                  <ChevronDown className={clsx('w-4 h-4 transition-transform', showMasteryDropdown && 'rotate-180')} />
+                </button>
+
+                {/* Dropdown Menu */}
+                <AnimatePresence>
+                  {showMasteryDropdown && (
+                    <>
+                      {/* Backdrop */}
+                      <div
+                        className="fixed inset-0 z-10"
+                        onClick={() => setShowMasteryDropdown(false)}
+                      />
+                      
+                      {/* Menu */}
+                      <motion.div
+                        initial={{ opacity: 0, y: -10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -10 }}
+                        transition={{ duration: 0.15 }}
+                        className="absolute top-full left-0 mt-2 w-48 bg-secondary border border-white/10 rounded-lg shadow-xl overflow-hidden z-20"
+                      >
+                        <button
+                          onClick={() => {
+                            setMasteryFilter('all');
+                            setShowMasteryDropdown(false);
+                          }}
+                          className={clsx(
+                            'w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium transition-colors text-left',
+                            masteryFilter === 'all'
+                              ? 'bg-primary/20 text-primary'
+                              : 'text-white hover:bg-white/5'
+                          )}
+                        >
+                          <Filter className="w-4 h-4" />
+                          All Levels
+                        </button>
+                        <button
+                          onClick={() => {
+                            setMasteryFilter('mastered');
+                            setShowMasteryDropdown(false);
+                          }}
+                          className={clsx(
+                            'w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium transition-colors text-left',
+                            masteryFilter === 'mastered'
+                              ? 'bg-green-500/20 text-green-400'
+                              : 'text-white hover:bg-white/5'
+                          )}
+                        >
+                          <Target className="w-4 h-4" />
+                          Mastered
+                        </button>
+                        <button
+                          onClick={() => {
+                            setMasteryFilter('learning');
+                            setShowMasteryDropdown(false);
+                          }}
+                          className={clsx(
+                            'w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium transition-colors text-left',
+                            masteryFilter === 'learning'
+                              ? 'bg-yellow-500/20 text-yellow-400'
+                              : 'text-white hover:bg-white/5'
+                          )}
+                        >
+                          <GraduationCap className="w-4 h-4" />
+                          Learning
+                        </button>
+                        <button
+                          onClick={() => {
+                            setMasteryFilter('new');
+                            setShowMasteryDropdown(false);
+                          }}
+                          className={clsx(
+                            'w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium transition-colors text-left',
+                            masteryFilter === 'new'
+                              ? 'bg-blue-500/20 text-blue-400'
+                              : 'text-white hover:bg-white/5'
+                          )}
+                        >
+                          <Sparkles className="w-4 h-4" />
+                          New
+                        </button>
+                        <button
+                          onClick={() => {
+                            setMasteryFilter('struggling');
+                            setShowMasteryDropdown(false);
+                          }}
+                          className={clsx(
+                            'w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium transition-colors text-left',
+                            masteryFilter === 'struggling'
+                              ? 'bg-red-500/20 text-red-400'
+                              : 'text-white hover:bg-white/5'
+                          )}
+                        >
+                          <AlertTriangle className="w-4 h-4" />
+                          Struggling
+                        </button>
+                      </motion.div>
+                    </>
+                  )}
+                </AnimatePresence>
+              </div>
+
               <div className="relative flex-1 max-w-md">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" />
                 <input
@@ -144,16 +273,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   </button>
                 )}
               </div>
-
-              {masteryFilter !== 'all' && (
-                <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-primary/20 text-primary text-sm">
-                  <Filter className="w-4 h-4" />
-                  <span className="capitalize">{masteryFilter}</span>
-                  <button onClick={() => setMasteryFilter('all')} className="hover:text-white">
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
-              )}
             </>
           )}
         </div>
@@ -487,26 +606,11 @@ const QuestionsPanel = ({
 
   return (
     <div className="space-y-4">
-      {/* Filters and Results count */}
+      {/* Results count and pagination */}
       <div className="flex items-center justify-between flex-wrap gap-4">
-        <div className="flex items-center gap-4">
-          <p className="text-sm text-muted">
-            Showing {paginatedQuestions.length} of {filteredQuestions.length} questions
-          </p>
-          
-          {/* Mastery Filter Dropdown */}
-          <select
-            value={masteryFilter}
-            onChange={(e) => onMasteryFilterChange(e.target.value as MasteryFilter)}
-            className="bg-background border border-white/10 rounded-lg px-3 py-1.5 text-sm focus:border-primary outline-none"
-          >
-            <option value="all">All Mastery Levels</option>
-            <option value="mastered">Mastered (3+ streak)</option>
-            <option value="learning">Learning (1-2 streak)</option>
-            <option value="new">New (unanswered)</option>
-            <option value="struggling">Struggling (0 streak)</option>
-          </select>
-        </div>
+        <p className="text-sm text-muted">
+          Showing {paginatedQuestions.length} of {filteredQuestions.length} questions
+        </p>
         
         {totalPages > 1 && (
           <div className="flex items-center gap-2">
