@@ -192,36 +192,16 @@ export const Dashboard: React.FC = () => {
       {/* Quick Actions */}
       <div className="space-y-6">
         <h3 className="text-xl font-display font-bold">Quick Practice</h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <ActionButton
             onClick={() => {
               setSelectedExamType('oral');
               setShowCustomStart(true);
             }}
-            title="Custom Oral"
-            description="Configure question count and feedback."
-            icon={<Headphones className="w-5 h-5" />}
-          />
-          <ActionButton
-            onClick={() => {
-              setSelectedExamType('reading');
-              setShowCustomStart(true);
-            }}
-            title="Custom Reading"
-            description="Configure question count and feedback."
-            icon={<BookOpen className="w-5 h-5" />}
-          />
-          <ActionButton
-            onClick={() => handleStartPractice('oral', 'random')}
-            title="Random Oral"
-            description="20 random questions, pure shuffle."
-            icon={<Shuffle className="w-5 h-5" />}
-          />
-          <ActionButton
-            onClick={() => handleStartPractice('reading', 'random')}
-            title="Random Reading"
-            description="20 random questions, pure shuffle."
-            icon={<Shuffle className="w-5 h-5" />}
+            title="Custom Practice"
+            description="Configure your perfect study session."
+            icon={<Target className="w-5 h-5" />}
+            primary
           />
         </div>
       </div>
@@ -308,12 +288,9 @@ export const Dashboard: React.FC = () => {
                 Custom {selectedExamType === 'oral' ? 'Oral' : 'Reading'} Test
               </h3>
               <CustomStartForm
-                examType={selectedExamType}
-                maxQuestions={
-                  selectedExamType === 'oral'
-                    ? questionCounts?.oral || 0
-                    : questionCounts?.reading || 0
-                }
+                initialExamType={selectedExamType}
+                maxQuestionsOral={questionCounts?.oral || 0}
+                maxQuestionsReading={questionCounts?.reading || 0}
                 onClose={() => setShowCustomStart(false)}
               />
             </motion.div>
@@ -472,24 +449,29 @@ const ExamTypeCard: React.FC<ExamTypeCardProps> = ({
   </motion.div>
 );
 const CustomStartForm = ({
-  examType,
-  maxQuestions,
+  initialExamType,
+  maxQuestionsOral,
+  maxQuestionsReading,
   onClose,
 }: {
-  examType: ExamType;
-  maxQuestions: number;
+  initialExamType: ExamType;
+  maxQuestionsOral: number;
+  maxQuestionsReading: number;
   onClose: () => void;
 }) => {
   const { startTest } = useStore();
-  const [count, setCount] = useState<number | string>(Math.min(10, maxQuestions));
+  const [examType, setExamType] = useState<ExamType>(initialExamType);
+  const [mode, setMode] = useState<'spaced-repetition' | 'random' | 'unseen'>('spaced-repetition');
+  const [count, setCount] = useState<number | string>(20);
   const [immediateFeedback, setImmediateFeedback] = useState(true);
-  const [timedAudio, setTimedAudio] = useState(examType === 'oral'); // Default on for oral
-  const [useSpacedRepetition, setUseSpacedRepetition] = useState(true);
+  const [timedAudio, setTimedAudio] = useState(true);
+
+  const maxQuestions = examType === 'oral' ? maxQuestionsOral : maxQuestionsReading;
 
   const handleStart = () => {
     const finalCount = typeof count === 'string' ? parseInt(count) || 1 : count;
     startTest({
-      mode: useSpacedRepetition ? 'spaced-repetition' : 'random',
+      mode,
       examType,
       questionCount: Math.min(Math.max(1, finalCount), maxQuestions),
       showFeedbackImmediate: immediateFeedback,
@@ -500,6 +482,88 @@ const CustomStartForm = ({
 
   return (
     <div className="space-y-6">
+      {/* Exam Type Selector */}
+      <div className="grid grid-cols-2 gap-2 p-1 bg-black/20 rounded-xl border border-white/5">
+        <button
+          onClick={() => setExamType('oral')}
+          className={clsx(
+            'py-2 rounded-lg font-bold text-sm transition-all flex items-center justify-center gap-2',
+            examType === 'oral'
+              ? 'bg-primary text-black shadow-lg'
+              : 'text-muted hover:text-white'
+          )}
+        >
+          <Headphones size={16} />
+          Oral
+        </button>
+        <button
+          onClick={() => setExamType('reading')}
+          className={clsx(
+            'py-2 rounded-lg font-bold text-sm transition-all flex items-center justify-center gap-2',
+            examType === 'reading'
+              ? 'bg-primary text-black shadow-lg'
+              : 'text-muted hover:text-white'
+          )}
+        >
+          <BookOpen size={16} />
+          Reading
+        </button>
+      </div>
+
+      {/* Mode Selector */}
+      <div className="space-y-3">
+        <label className="text-sm font-medium text-muted">Practice Mode</label>
+        <div className="grid grid-cols-1 gap-3">
+          <button
+            onClick={() => setMode('spaced-repetition')}
+            className={clsx(
+              'p-4 rounded-xl border text-left transition-all relative overflow-hidden group',
+              mode === 'spaced-repetition'
+                ? 'border-primary bg-primary/10'
+                : 'border-white/10 bg-white/5 hover:border-white/30'
+            )}
+          >
+            <div className="flex items-center gap-3 mb-1">
+              <Brain className={clsx("w-5 h-5", mode === 'spaced-repetition' ? "text-primary" : "text-muted")} />
+              <span className={clsx("font-bold", mode === 'spaced-repetition' ? "text-white" : "text-white/80")}>Smart Shuffle</span>
+            </div>
+            <p className="text-xs text-muted pl-8">Prioritizes questions due for review, then mixes in new ones.</p>
+          </button>
+
+          <button
+            onClick={() => setMode('unseen')}
+            className={clsx(
+              'p-4 rounded-xl border text-left transition-all relative overflow-hidden group',
+              mode === 'unseen'
+                ? 'border-primary bg-primary/10'
+                : 'border-white/10 bg-white/5 hover:border-white/30'
+            )}
+          >
+            <div className="flex items-center gap-3 mb-1">
+              <Zap className={clsx("w-5 h-5", mode === 'unseen' ? "text-primary" : "text-muted")} />
+              <span className={clsx("font-bold", mode === 'unseen' ? "text-white" : "text-white/80")}>Unseen Only</span>
+            </div>
+            <p className="text-xs text-muted pl-8">Only shows questions you have never answered before.</p>
+          </button>
+
+          <button
+            onClick={() => setMode('random')}
+            className={clsx(
+              'p-4 rounded-xl border text-left transition-all relative overflow-hidden group',
+              mode === 'random'
+                ? 'border-primary bg-primary/10'
+                : 'border-white/10 bg-white/5 hover:border-white/30'
+            )}
+          >
+            <div className="flex items-center gap-3 mb-1">
+              <Shuffle className={clsx("w-5 h-5", mode === 'random' ? "text-primary" : "text-muted")} />
+              <span className={clsx("font-bold", mode === 'random' ? "text-white" : "text-white/80")}>Pure Random</span>
+            </div>
+            <p className="text-xs text-muted pl-8">Random selection from all available questions.</p>
+          </button>
+        </div>
+      </div>
+
       <div>
         <label className="block text-sm font-medium text-muted mb-2">
           Number of Questions
@@ -521,29 +585,6 @@ const CustomStartForm = ({
           className="w-full bg-background border border-white/10 rounded-lg p-3 text-white focus:border-primary outline-none"
         />
         <p className="text-xs text-muted mt-1">Max: {maxQuestions}</p>
-      </div>
-
-      <div className="flex items-center justify-between">
-        <div>
-          <label className="text-sm font-medium text-white block">
-            Smart Review
-          </label>
-          <p className="text-xs text-muted">Prioritize due questions</p>
-        </div>
-        <button
-          onClick={() => setUseSpacedRepetition(!useSpacedRepetition)}
-          className={clsx(
-            'w-12 h-6 rounded-full transition-colors relative',
-            useSpacedRepetition ? 'bg-primary' : 'bg-white/20'
-          )}
-        >
-          <div
-            className={clsx(
-              'w-4 h-4 bg-black rounded-full absolute top-1 transition-all',
-              useSpacedRepetition ? 'left-7' : 'left-1'
-            )}
-          />
-        </button>
       </div>
 
       <div className="flex items-center justify-between">

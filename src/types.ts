@@ -45,7 +45,7 @@ export interface ExamResult {
 }
 
 export interface TestConfig {
-  mode: 'all' | 'wrong' | 'spaced-repetition' | 'review-wrong' | 'custom' | 'exam' | 'random' | 'recent-mistakes';
+  mode: 'all' | 'wrong' | 'spaced-repetition' | 'review-wrong' | 'custom' | 'exam' | 'random' | 'recent-mistakes' | 'unseen';
   examType: ExamType;
   questionCount: number; // 0 = all available, 39 for official exams
   showFeedbackImmediate: boolean;

@@ -107,6 +107,18 @@ export const useStore = create<UIState>((set, get) => ({
               ? dueQuestions
               : availableQuestions.map((q) => q.id);
         }
+      } else if (config.mode === 'unseen') {
+        // Get questions that have never been answered
+        const unseenQuestions: string[] = [];
+        
+        for (const q of availableQuestions) {
+          const stats = await db.questionStats.get(q.id);
+          if (!stats || stats.timesAnswered === 0) {
+            unseenQuestions.push(q.id);
+          }
+        }
+        
+        sessionQuestionIds = unseenQuestions;
       } else if (config.mode === 'random') {
         // Pure random mode - just shuffle all available questions
         sessionQuestionIds = availableQuestions.map((q) => q.id);

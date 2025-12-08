@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { ArrowLeft, Brain, Clock, Target, Zap, BookOpen, Headphones } from 'lucide-react';
+import { ArrowLeft, Brain, Clock, Target, Zap, BookOpen, Headphones, Shuffle, Database } from 'lucide-react';
 import { Layout } from './Layout';
 
 export const HelpPage = () => {
@@ -79,25 +79,54 @@ export const HelpPage = () => {
             <div className="bg-secondary p-6 rounded-2xl border border-white/10">
               <div className="flex items-center gap-3 mb-3">
                 <Brain className="w-6 h-6 text-primary" />
-                <h3 className="text-xl font-bold">Smart Review</h3>
+                <h3 className="text-xl font-bold">Custom Practice</h3>
               </div>
               <p className="text-muted mb-4">
-                The most efficient way to study. Prioritizes questions due for review.
+                Flexible practice sessions tailored to your needs. Choose from three modes:
               </p>
-              <ul className="space-y-2 text-sm text-muted">
-                <li className="flex items-center gap-2">
-                  <div className="w-1.5 h-1.5 rounded-full bg-primary" />
-                  Focuses on weak spots
+              <ul className="space-y-3 text-sm text-muted">
+                <li className="flex items-start gap-2">
+                  <Brain className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                  <div>
+                    <strong className="text-white">Smart Shuffle:</strong> Prioritizes questions due for review, then mixes in new ones. Best for daily study.
+                  </div>
                 </li>
-                <li className="flex items-center gap-2">
-                  <div className="w-1.5 h-1.5 rounded-full bg-primary" />
-                  Adapts to your retention
+                <li className="flex items-start gap-2">
+                  <Zap className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                  <div>
+                    <strong className="text-white">Unseen Only:</strong> Only shows questions you have never answered before. Great for covering new ground.
+                  </div>
                 </li>
-                <li className="flex items-center gap-2">
-                  <div className="w-1.5 h-1.5 rounded-full bg-primary" />
-                  Immediate feedback enabled
+                <li className="flex items-start gap-2">
+                  <Shuffle className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                  <div>
+                    <strong className="text-white">Pure Random:</strong> Random selection from all available questions. Good for quick warm-ups.
+                  </div>
                 </li>
               </ul>
+            </div>
+          </div>
+        </section>
+
+        <section className="space-y-6">
+          <h2 className="text-2xl font-bold px-2">Data Management</h2>
+          <div className="bg-secondary p-6 rounded-2xl border border-white/10">
+            <div className="flex items-center gap-3 mb-3">
+              <Database className="w-6 h-6 text-green-400" />
+              <h3 className="text-xl font-bold">Export & Import</h3>
+            </div>
+            <p className="text-muted mb-4">
+              You can backup your progress or transfer it to another device using the Admin Dashboard.
+            </p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+              <div className="bg-black/20 p-4 rounded-lg border border-white/5">
+                <strong className="text-white block mb-1">Export</strong>
+                <p className="text-muted">Downloads a JSON file containing all your stats, question history, and exam results.</p>
+              </div>
+              <div className="bg-black/20 p-4 rounded-lg border border-white/5">
+                <strong className="text-white block mb-1">Import</strong>
+                <p className="text-muted">Restores your progress from a previously exported file. Warning: This overwrites current data.</p>
+              </div>
             </div>
           </div>
         </section>

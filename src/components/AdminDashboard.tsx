@@ -28,6 +28,8 @@ import {
   Sparkles,
   AlertTriangle,
   GraduationCap,
+  Download,
+  Upload,
 } from 'lucide-react';
 import { clsx } from 'clsx';
 import { db, type DbQuestion, type DbQuestionStats, type DbExamResult } from '../db/database';
@@ -80,6 +82,69 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     }
   }, []);
 
+  const handleExport = async () => {
+    try {
+      const userStats = await db.userStats.toArray();
+      const questionStats = await db.questionStats.toArray();
+      const examResults = await db.examResults.toArray();
+      
+      const data = {
+        userStats,
+        questionStats,
+        examResults,
+        timestamp: Date.now(),
+        version: 1
+      };
+      
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `tcf-progress-${new Date().toISOString().split('T')[0]}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error('Export failed:', error);
+      alert('Failed to export progress.');
+    }
+  };
+
+  const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    
+    try {
+      const text = await file.text();
+      const data = JSON.parse(text);
+      
+      if (!data.userStats || !data.questionStats || !data.examResults) {
+        throw new Error('Invalid file format');
+      }
+      
+      if (confirm('This will overwrite your current progress. Are you sure?')) {
+        await db.transaction('rw', db.userStats, db.questionStats, db.examResults, async () => {
+          await db.userStats.clear();
+          await db.questionStats.clear();
+          await db.examResults.clear();
+          
+          await db.userStats.bulkAdd(data.userStats);
+          await db.questionStats.bulkAdd(data.questionStats);
+          await db.examResults.bulkAdd(data.examResults);
+        });
+        alert('Progress imported successfully! Reloading...');
+        window.location.reload();
+      }
+    } catch (error) {
+      console.error('Import failed:', error);
+      alert('Failed to import progress. Invalid file format.');
+    }
+    
+    // Reset input
+    e.target.value = '';
+  };
+
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
@@ -92,27 +157,44 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <h1 className="text-xl font-display font-bold">Admin Dashboard</h1>
           </div>
           
-          {/* Tab Navigation */}
-          <nav className="flex gap-2 overflow-x-auto pb-1 md:pb-0 no-scrollbar">
-            <TabButton
-              active={activeTab === 'stats'}
-              onClick={() => handleTabChange('stats')}
-              icon={<BarChart2 className="w-4 h-4" />}
-              label="Statistics"
-            />
-            <TabButton
-              active={activeTab === 'questions'}
-              onClick={() => handleTabChange('questions')}
-              icon={<Database className="w-4 h-4" />}
-              label="Questions"
-            />
-            <TabButton
-              active={activeTab === 'history'}
-              onClick={() => handleTabChange('history')}
-              icon={<History className="w-4 h-4" />}
-              label="Test History"
-            />
-          </nav>
+          <div className="flex items-center gap-2">
+             {/* Tab Navigation */}
+            <nav className="flex gap-2 overflow-x-auto pb-1 md:pb-0 no-scrollbar mr-4">
+              <TabButton
+                active={activeTab === 'stats'}
+                onClick={() => handleTabChange('stats')}
+                icon={<BarChart2 className="w-4 h-4" />}
+                label="Statistics"
+              />
+              <TabButton
+                active={activeTab === 'questions'}
+                onClick={() => handleTabChange('questions')}
+                icon={<Database className="w-4 h-4" />}
+                label="Questions"
+              />
+              <TabButton
+                active={activeTab === 'history'}
+                onClick={() => handleTabChange('history')}
+                icon={<History className="w-4 h-4" />}
+                label="History"
+              />
+            </nav>
+            
+            {/* Data Management */}
+            <div className="flex items-center gap-2 border-l border-white/10 pl-4">
+              <button
+                onClick={handleExport}
+                className="p-2 rounded-lg hover:bg-white/10 text-muted hover:text-white transition-colors"
+                title="Export Progress"
+              >
+                <Download className="w-5 h-5" />
+              </button>
+              <label className="p-2 rounded-lg hover:bg-white/10 text-muted hover:text-white transition-colors cursor-pointer">
+                <Upload className="w-5 h-5" />
+                <input type="file" accept=".json" onChange={handleImport} className="hidden" />
+              </label>
+            </div>
+          </div>
         </div>
       </header>
 
