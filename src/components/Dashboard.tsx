@@ -20,6 +20,7 @@ import {
   Shuffle,
   AlertCircle,
   Settings,
+  ArrowRight,
 } from 'lucide-react';
 import { clsx } from 'clsx';
 import { Link } from '@tanstack/react-router';
@@ -145,6 +146,48 @@ export const Dashboard: React.FC = () => {
         </div>
       </div>
 
+      {/* Recent Mistakes Practice - Promoted Section */}
+      {(recentMistakeCounts?.oral || 0) + (recentMistakeCounts?.reading || 0) > 0 && (
+        <div className="space-y-4">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-5 h-5 text-error" />
+            <h3 className="text-xl font-display font-bold text-error">Needs Attention</h3>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {(recentMistakeCounts?.oral || 0) > 0 && (
+              <button
+                onClick={() => handleStartPractice('oral', 'recent-mistakes')}
+                className="flex items-center gap-4 p-6 rounded-2xl border border-error/30 bg-error/5 hover:bg-error/10 hover:border-error/50 transition-all text-left group"
+              >
+                <div className="p-3 rounded-full bg-error/10 text-error group-hover:scale-110 transition-transform">
+                  <Headphones size={24} />
+                </div>
+                <div>
+                  <p className="font-bold text-lg text-white group-hover:text-error transition-colors">Review Oral Mistakes</p>
+                  <p className="text-sm text-muted">{recentMistakeCounts?.oral} questions from last 3 tests</p>
+                </div>
+                <ArrowRight className="ml-auto w-5 h-5 text-error opacity-0 group-hover:opacity-100 transition-all transform translate-x-[-10px] group-hover:translate-x-0" />
+              </button>
+            )}
+            {(recentMistakeCounts?.reading || 0) > 0 && (
+              <button
+                onClick={() => handleStartPractice('reading', 'recent-mistakes')}
+                className="flex items-center gap-4 p-6 rounded-2xl border border-error/30 bg-error/5 hover:bg-error/10 hover:border-error/50 transition-all text-left group"
+              >
+                <div className="p-3 rounded-full bg-error/10 text-error group-hover:scale-110 transition-transform">
+                  <BookOpen size={24} />
+                </div>
+                <div>
+                  <p className="font-bold text-lg text-white group-hover:text-error transition-colors">Review Reading Mistakes</p>
+                  <p className="text-sm text-muted">{recentMistakeCounts?.reading} questions from last 3 tests</p>
+                </div>
+                <ArrowRight className="ml-auto w-5 h-5 text-error opacity-0 group-hover:opacity-100 transition-all transform translate-x-[-10px] group-hover:translate-x-0" />
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Quick Actions */}
       <div className="space-y-6">
         <h3 className="text-xl font-display font-bold">Quick Practice</h3>
@@ -180,39 +223,6 @@ export const Dashboard: React.FC = () => {
             icon={<Shuffle className="w-5 h-5" />}
           />
         </div>
-
-        {/* Recent Mistakes Practice */}
-        {(recentMistakeCounts?.oral || 0) + (recentMistakeCounts?.reading || 0) > 0 && (
-          <div className="space-y-3">
-            <h4 className="text-sm font-medium text-muted uppercase tracking-wider">Review Recent Mistakes</h4>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {(recentMistakeCounts?.oral || 0) > 0 && (
-                <button
-                  onClick={() => handleStartPractice('oral', 'recent-mistakes')}
-                  className="flex items-center gap-3 p-4 rounded-xl border border-error/30 bg-error/5 hover:bg-error/10 hover:border-error/50 transition-all text-left"
-                >
-                  <AlertCircle className="w-5 h-5 text-error" />
-                  <div>
-                    <p className="font-medium">Oral Mistakes</p>
-                    <p className="text-sm text-muted">{recentMistakeCounts?.oral} questions from last 3 tests</p>
-                  </div>
-                </button>
-              )}
-              {(recentMistakeCounts?.reading || 0) > 0 && (
-                <button
-                  onClick={() => handleStartPractice('reading', 'recent-mistakes')}
-                  className="flex items-center gap-3 p-4 rounded-xl border border-error/30 bg-error/5 hover:bg-error/10 hover:border-error/50 transition-all text-left"
-                >
-                  <AlertCircle className="w-5 h-5 text-error" />
-                  <div>
-                    <p className="font-medium">Reading Mistakes</p>
-                    <p className="text-sm text-muted">{recentMistakeCounts?.reading} questions from last 3 tests</p>
-                  </div>
-                </button>
-              )}
-            </div>
-          </div>
-        )}
       </div>
 
       <div className="border-t border-white/10 pt-8 space-y-6">
@@ -453,7 +463,6 @@ const ExamTypeCard: React.FC<ExamTypeCardProps> = ({
     </div>
   </motion.div>
 );
-
 const CustomStartForm = ({
   examType,
   maxQuestions,
@@ -464,15 +473,16 @@ const CustomStartForm = ({
   onClose: () => void;
 }) => {
   const { startTest } = useStore();
-  const [count, setCount] = useState(Math.min(10, maxQuestions));
+  const [count, setCount] = useState<number | string>(Math.min(10, maxQuestions));
   const [immediateFeedback, setImmediateFeedback] = useState(true);
   const [timedAudio, setTimedAudio] = useState(examType === 'oral'); // Default on for oral
 
   const handleStart = () => {
+    const finalCount = typeof count === 'string' ? parseInt(count) || 1 : count;
     startTest({
       mode: 'custom',
       examType,
-      questionCount: count,
+      questionCount: Math.min(Math.max(1, finalCount), maxQuestions),
       showFeedbackImmediate: immediateFeedback,
       timedAudio: examType === 'oral' ? timedAudio : undefined,
     });
@@ -487,10 +497,18 @@ const CustomStartForm = ({
         </label>
         <input
           type="number"
+          inputMode="numeric"
           min="1"
           max={maxQuestions}
           value={count}
-          onChange={(e) => setCount(parseInt(e.target.value) || 1)}
+          onChange={(e) => {
+            const val = e.target.value;
+            if (val === '') {
+              setCount('');
+            } else {
+              setCount(parseInt(val));
+            }
+          }}
           className="w-full bg-background border border-white/10 rounded-lg p-3 text-white focus:border-primary outline-none"
         />
         <p className="text-xs text-muted mt-1">Max: {maxQuestions}</p>

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useStore, useQuestion } from '../store/useStore';
+import { db } from '../db/database';
 import { QuestionCard } from './QuestionCard';
 import { AudioPlayer } from './AudioPlayer';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -15,6 +16,7 @@ export const TestSession: React.FC = () => {
   const [audioEnded, setAudioEnded] = useState(false);
   const [audioTimedOut, setAudioTimedOut] = useState(false);
   const [hasAudioPlayed, setHasAudioPlayed] = useState(false);
+  const [isImageLoaded, setIsImageLoaded] = useState(false);
 
   // Timer for tracking time spent on question
   const questionStartTime = useRef<number>(Date.now());
@@ -26,7 +28,6 @@ export const TestSession: React.FC = () => {
 
   // Check if timed audio is enabled
   const isTimedAudio = Boolean(currentSession?.config.timedAudio && question?.audio);
-
   // Reset state when question changes
   useEffect(() => {
     setSelectedDisplayIndex(null);
@@ -36,10 +37,36 @@ export const TestSession: React.FC = () => {
     setAudioEnded(false);
     setAudioTimedOut(false);
     setHasAudioPlayed(false);
+    setIsImageLoaded(false);
     questionStartTime.current = Date.now();
     setTimeSpent(0);
   }, [currentQuestionId]);
 
+  // Preload next 5 images
+  useEffect(() => {
+    if (!currentSession) return;
+    
+    const preloadImages = async () => {
+      const nextIndices = Array.from({ length: 5 }, (_, i) => currentSession.currentIndex + 1 + i)
+        .filter(idx => idx < currentSession.questions.length);
+      
+      if (nextIndices.length === 0) return;
+
+      const nextQuestionIds = nextIndices.map(idx => currentSession.questions[idx]);
+      const nextQuestions = await db.questions.bulkGet(nextQuestionIds);
+      
+      nextQuestions.forEach(q => {
+        if (q?.picture) {
+          const img = new Image();
+          img.src = q.picture;
+        }
+      });
+    };
+
+    preloadImages();
+  }, [currentSession?.currentIndex, currentSession?.questions]);
+
+  // Update timer every second
   // Update timer every second
   useEffect(() => {
     if (!currentSession?.isActive || showFeedback) return;
@@ -179,7 +206,6 @@ export const TestSession: React.FC = () => {
           </div>
         </div>
       </div>
-
       {/* Question Content */}
       <AnimatePresence mode="wait">
         <motion.div
@@ -191,12 +217,26 @@ export const TestSession: React.FC = () => {
         >
           {/* Image (if present) */}
           {question.picture && (
-            <div className="rounded-2xl overflow-hidden border border-white/10 bg-gradient-to-b from-zinc-900 via-zinc-950 to-black p-4">
+            <div className={clsx(
+              "rounded-2xl overflow-hidden border border-white/10 p-4 relative min-h-[200px] flex items-center justify-center transition-colors duration-300",
+              currentSession.examType === 'reading' 
+                ? "bg-white" 
+                : "bg-gradient-to-b from-zinc-900 via-zinc-950 to-black"
+            )}>
+              {!isImageLoaded && (
+                 <div className="absolute inset-0 flex items-center justify-center z-10">
+                    <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+                 </div>
+              )}
               <img
                 src={question.picture}
                 alt="Question"
-                className="w-full h-auto max-h-[400px] object-contain drop-shadow-2xl"
+                className={clsx(
+                  "w-full h-auto max-h-[400px] object-contain drop-shadow-2xl mx-auto transition-opacity duration-300",
+                  isImageLoaded ? "opacity-100" : "opacity-0"
+                )}
                 loading="eager"
+                onLoad={() => setIsImageLoaded(true)}
               />
             </div>
           )}
@@ -254,22 +294,25 @@ export const TestSession: React.FC = () => {
       <AnimatePresence>
         {showNextButton && (
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 50 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 20 }}
-            className="fixed bottom-0 left-0 right-0 p-6 bg-secondary/80 backdrop-blur-lg border-t border-white/10"
+            exit={{ opacity: 0, y: 50 }}
+            className="fixed bottom-8 left-0 right-0 px-4 z-50 pointer-events-none"
           >
-            <div className="max-w-3xl mx-auto flex items-center justify-between">
-              <div className="flex items-center gap-3">
+            <div className="max-w-3xl mx-auto flex items-center justify-between bg-zinc-900/90 backdrop-blur-xl border border-white/10 p-4 rounded-2xl shadow-2xl pointer-events-auto">
+              <div className="flex items-center gap-3 pl-2">
                 {currentSession.config.showFeedbackImmediate && (
                   <>
                     <div
                       className={clsx(
-                        'w-3 h-3 rounded-full',
-                        isCorrect ? 'bg-primary' : 'bg-error'
+                        'w-3 h-3 rounded-full shadow-[0_0_10px_currentColor]',
+                        isCorrect ? 'bg-primary text-primary' : 'bg-error text-error'
                       )}
                     />
-                    <span className="font-bold font-display text-lg">
+                    <span className={clsx(
+                      "font-bold font-display text-lg",
+                      isCorrect ? "text-white" : "text-white"
+                    )}>
                       {isCorrect ? 'Correct!' : 'Incorrect'}
                     </span>
                   </>
@@ -282,7 +325,7 @@ export const TestSession: React.FC = () => {
               </div>
               <button
                 onClick={handleNext}
-                className="bg-white text-black px-6 py-3 rounded-xl font-bold hover:bg-gray-200 transition-colors flex items-center gap-2"
+                className="bg-white text-black px-8 py-3 rounded-xl font-bold hover:bg-gray-200 transition-all hover:scale-105 active:scale-95 flex items-center gap-2 shadow-lg"
               >
                 {isLastQuestion ? 'Finish' : 'Next'}
                 <ArrowRight size={18} />
