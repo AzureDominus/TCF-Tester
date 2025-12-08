@@ -1,45 +1,82 @@
-import React, { useRef, useState } from 'react';
-import { useStore } from '../store/useStore';
+import React, { useState } from 'react';
+import {
+  useStore,
+  useQuestionCounts,
+  useDueForReviewCounts,
+  useUserStats,
+  useRecentMistakeCounts,
+  resetAllStats,
+} from '../store/useStore';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Upload, Play, RotateCcw, Trash2, BarChart2, Brain, List, CheckSquare, Square, ChevronDown, ChevronUp } from 'lucide-react';
+import {
+  Play,
+  RotateCcw,
+  BarChart2,
+  Brain,
+  Headphones,
+  BookOpen,
+  Zap,
+  Target,
+  Shuffle,
+  AlertCircle,
+  Settings,
+} from 'lucide-react';
 import { clsx } from 'clsx';
-import { DEFAULT_CSV } from '../data/defaultQuestions';
+import { Link } from '@tanstack/react-router';
+import type { ExamType } from '../types';
 
 export const Dashboard: React.FC = () => {
-  const { stats, questions, importQuestions, startTest, resetStats, clearAllQuestions, toggleQuestion, deleteQuestion } = useStore();
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const [showQuestionManager, setShowQuestionManager] = useState(false);
+  const { startTest, isLoading, isDbReady } = useStore();
+  const questionCounts = useQuestionCounts();
+  const dueCounts = useDueForReviewCounts();
+  const userStats = useUserStats();
+  const recentMistakeCounts = useRecentMistakeCounts(3);
   const [showCustomStart, setShowCustomStart] = useState(false);
+  const [selectedExamType, setSelectedExamType] = useState<ExamType>('oral');
 
-  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const content = e.target?.result as string;
-        importQuestions(content);
-      };
-      reader.readAsText(file);
-    }
+  const accuracy =
+    userStats && userStats.totalQuestionsAnswered > 0
+      ? Math.round(
+          (userStats.correctAnswers / userStats.totalQuestionsAnswered) * 100
+        )
+      : 0;
+
+  const handleStartExam = (examType: ExamType) => {
+    startTest({
+      mode: 'exam',
+      examType,
+      questionCount: 39,
+      showFeedbackImmediate: false, // Exam mode: feedback at end
+      timedAudio: examType === 'oral', // Auto-advance when audio ends for oral exams
+    });
   };
 
-  const handleLoadSample = () => {
-    importQuestions(DEFAULT_CSV);
+  const handleStartPractice = (examType: ExamType, mode: 'all' | 'spaced-repetition' | 'random' | 'recent-mistakes') => {
+    const count = mode === 'all' || mode === 'random' ? 20 : 0;
+    startTest({
+      mode,
+      examType,
+      questionCount: count,
+      showFeedbackImmediate: true,
+      timedAudio: examType === 'oral', // Enable timed audio for all oral modes
+    });
   };
 
-  const accuracy = stats.totalQuestionsAnswered > 0
-    ? Math.round((stats.correctAnswers / stats.totalQuestionsAnswered) * 100)
-    : 0;
-
-  const dueCount = questions.filter(q => {
-    const qStats = stats.questionStats[q.id];
-    return q.isEnabled && (!qStats || qStats.nextReviewAt <= Date.now());
-  }).length;
+  if (!isDbReady) {
+    return (
+      <div className="flex items-center justify-center min-h-[50vh]">
+        <div className="text-center space-y-4">
+          <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto" />
+          <p className="text-muted">Loading question bank...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-12 pb-20">
       <header className="space-y-4">
-        <motion.h1 
+        <motion.h1
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
           className="text-6xl font-display font-bold tracking-tighter text-white"
@@ -47,94 +84,172 @@ export const Dashboard: React.FC = () => {
           TCF<span className="text-primary">.TESTER</span>
         </motion.h1>
         <p className="text-muted text-xl max-w-md">
-          Master your exam with spaced repetition and interactive testing.
+          Master your TCF Canada exam with spaced repetition and interactive
+          testing.
         </p>
       </header>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <StatCard 
-          label="Accuracy" 
-          value={`${accuracy}%`} 
-          icon={<BarChart2 className="w-6 h-6 text-primary" />} 
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+        <StatCard
+          label="Accuracy"
+          value={`${accuracy}%`}
+          icon={<BarChart2 className="w-6 h-6 text-primary" />}
           delay={0.1}
         />
-        <StatCard 
-          label="Streak" 
-          value={stats.streak.toString()} 
-          icon={<Play className="w-6 h-6 text-primary" />} 
+        <StatCard
+          label="Best Streak"
+          value={userStats?.bestStreak?.toString() || '0'}
+          icon={<Zap className="w-6 h-6 text-primary" />}
+          delay={0.15}
+        />
+        <StatCard
+          label="Current Streak"
+          value={userStats?.streak?.toString() || '0'}
+          icon={<Play className="w-6 h-6 text-primary" />}
           delay={0.2}
         />
-        <StatCard 
-          label="Due for Review" 
-          value={dueCount.toString()} 
-          icon={<Brain className="w-6 h-6 text-primary" />} 
-          delay={0.3}
+        <StatCard
+          label="Due for Review"
+          value={dueCounts?.total?.toString() || '0'}
+          icon={<Brain className="w-6 h-6 text-primary" />}
+          delay={0.25}
         />
       </div>
 
+      {/* Exam Type Selector Cards */}
       <div className="space-y-6">
-        <h3 className="text-xl font-display font-bold">Quick Start</h3>
+        <h3 className="text-xl font-display font-bold">Choose Your Exam</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <ActionButton 
-            onClick={() => startTest({ mode: 'all', questionCount: 20, showFeedbackImmediate: true })}
-            title="Quick Review (20)"
-            description="Random 20 questions with immediate feedback."
-            primary
+          <ExamTypeCard
+            examType="oral"
+            title="Compréhension Orale"
+            description="Listening comprehension exam"
+            icon={<Headphones className="w-8 h-8" />}
+            questionCount={questionCounts?.oral || 0}
+            dueCount={dueCounts?.oral || 0}
+            onStartExam={() => handleStartExam('oral')}
+            onStartPractice={(mode) => handleStartPractice('oral', mode)}
+            isLoading={isLoading}
           />
-          <ActionButton 
-            onClick={() => startTest({ mode: 'spaced-repetition', questionCount: 0, showFeedbackImmediate: true })}
-            title="Spaced Repetition"
-            description={`Review ${dueCount} questions due for learning.`}
-          />
-          <ActionButton 
-            onClick={() => startTest({ mode: 'all', questionCount: 0, showFeedbackImmediate: true })}
-            title="Marathon Mode"
-            description={`Test all ${questions.length} questions.`}
-          />
-          <ActionButton 
-            onClick={() => setShowCustomStart(true)}
-            title="Custom Test"
-            description="Configure question count and feedback settings."
+          <ExamTypeCard
+            examType="reading"
+            title="Compréhension Écrite"
+            description="Reading comprehension exam"
+            icon={<BookOpen className="w-8 h-8" />}
+            questionCount={questionCounts?.reading || 0}
+            dueCount={dueCounts?.reading || 0}
+            onStartExam={() => handleStartExam('reading')}
+            onStartPractice={(mode) => handleStartPractice('reading', mode)}
+            isLoading={isLoading}
           />
         </div>
+      </div>
+
+      {/* Quick Actions */}
+      <div className="space-y-6">
+        <h3 className="text-xl font-display font-bold">Quick Practice</h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <ActionButton
+            onClick={() => {
+              setSelectedExamType('oral');
+              setShowCustomStart(true);
+            }}
+            title="Custom Oral"
+            description="Configure question count and feedback."
+            icon={<Headphones className="w-5 h-5" />}
+          />
+          <ActionButton
+            onClick={() => {
+              setSelectedExamType('reading');
+              setShowCustomStart(true);
+            }}
+            title="Custom Reading"
+            description="Configure question count and feedback."
+            icon={<BookOpen className="w-5 h-5" />}
+          />
+          <ActionButton
+            onClick={() => handleStartPractice('oral', 'random')}
+            title="Random Oral"
+            description="20 random questions, pure shuffle."
+            icon={<Shuffle className="w-5 h-5" />}
+          />
+          <ActionButton
+            onClick={() => handleStartPractice('reading', 'random')}
+            title="Random Reading"
+            description="20 random questions, pure shuffle."
+            icon={<Shuffle className="w-5 h-5" />}
+          />
+        </div>
+
+        {/* Recent Mistakes Practice */}
+        {(recentMistakeCounts?.oral || 0) + (recentMistakeCounts?.reading || 0) > 0 && (
+          <div className="space-y-3">
+            <h4 className="text-sm font-medium text-muted uppercase tracking-wider">Review Recent Mistakes</h4>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {(recentMistakeCounts?.oral || 0) > 0 && (
+                <button
+                  onClick={() => handleStartPractice('oral', 'recent-mistakes')}
+                  className="flex items-center gap-3 p-4 rounded-xl border border-error/30 bg-error/5 hover:bg-error/10 hover:border-error/50 transition-all text-left"
+                >
+                  <AlertCircle className="w-5 h-5 text-error" />
+                  <div>
+                    <p className="font-medium">Oral Mistakes</p>
+                    <p className="text-sm text-muted">{recentMistakeCounts?.oral} questions from last 3 tests</p>
+                  </div>
+                </button>
+              )}
+              {(recentMistakeCounts?.reading || 0) > 0 && (
+                <button
+                  onClick={() => handleStartPractice('reading', 'recent-mistakes')}
+                  className="flex items-center gap-3 p-4 rounded-xl border border-error/30 bg-error/5 hover:bg-error/10 hover:border-error/50 transition-all text-left"
+                >
+                  <AlertCircle className="w-5 h-5 text-error" />
+                  <div>
+                    <p className="font-medium">Reading Mistakes</p>
+                    <p className="text-sm text-muted">{recentMistakeCounts?.reading} questions from last 3 tests</p>
+                  </div>
+                </button>
+              )}
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="border-t border-white/10 pt-8 space-y-6">
-        <h3 className="text-xl font-display font-bold">Data Management</h3>
-        
+        <h3 className="text-xl font-display font-bold">Settings</h3>
+
         <div className="flex flex-wrap gap-4">
-          <input
-            type="file"
-            ref={fileInputRef}
-            onChange={handleFileUpload}
-            accept=".csv"
-            className="hidden"
-          />
-          <Button onClick={() => fileInputRef.current?.click()} icon={<Upload size={18} />}>
-            Import CSV
-          </Button>
-          {questions.length === 0 && (
-            <Button onClick={handleLoadSample} icon={<Brain size={18} />}>
-              Load Sample Data
-            </Button>
-          )}
-          <Button onClick={() => setShowQuestionManager(!showQuestionManager)} icon={<List size={18} />}>
-            {showQuestionManager ? 'Hide Questions' : 'Manage Questions'}
-          </Button>
-          <Button onClick={resetStats} variant="outline" icon={<RotateCcw size={18} />}>
-            Reset Stats
-          </Button>
-          <Button onClick={clearAllQuestions} variant="danger" icon={<Trash2 size={18} />}>
-            Delete All Questions
+          <Link
+            to="/admin"
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl border border-white/20 text-white hover:border-primary hover:text-primary transition-all"
+          >
+            <Settings size={18} />
+            Admin Dashboard
+          </Link>
+          <Button
+            onClick={() => resetAllStats()}
+            variant="danger"
+            icon={<RotateCcw size={18} />}
+          >
+            Reset All Progress
           </Button>
         </div>
-        
-        <div className="text-sm text-muted">
-          Total Questions: {questions.length}
+
+        <div className="text-sm text-muted space-y-1">
+          <p>
+            Total Questions: {questionCounts?.total || 0} (Oral:{' '}
+            {questionCounts?.oral || 0}, Reading: {questionCounts?.reading || 0}
+            )
+          </p>
+          <p>
+            Total Answered: {userStats?.totalQuestionsAnswered || 0} | Correct:{' '}
+            {userStats?.correctAnswers || 0} | Wrong:{' '}
+            {userStats?.wrongAnswers || 0}
+          </p>
         </div>
       </div>
 
-      {/* Question Manager */}
+      {/* COMMENTED OUT: Question Manager - moved to admin dashboard
       <AnimatePresence>
         {showQuestionManager && (
           <motion.div
@@ -159,27 +274,41 @@ export const Dashboard: React.FC = () => {
           </motion.div>
         )}
       </AnimatePresence>
+      */}
 
       {/* Custom Start Modal */}
       <AnimatePresence>
         {showCustomStart && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-            <motion.div 
+            <motion.div
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.9, opacity: 0 }}
               className="bg-secondary w-full max-w-md p-8 rounded-2xl border border-white/10"
             >
-              <h3 className="text-2xl font-display font-bold mb-6">Custom Test</h3>
-              <CustomStartForm onClose={() => setShowCustomStart(false)} />
+              <h3 className="text-2xl font-display font-bold mb-6">
+                Custom {selectedExamType === 'oral' ? 'Oral' : 'Reading'} Test
+              </h3>
+              <CustomStartForm
+                examType={selectedExamType}
+                maxQuestions={
+                  selectedExamType === 'oral'
+                    ? questionCounts?.oral || 0
+                    : questionCounts?.reading || 0
+                }
+                onClose={() => setShowCustomStart(false)}
+              />
             </motion.div>
           </div>
         )}
       </AnimatePresence>
+
+      
     </div>
   );
 };
 
+/* COMMENTED OUT: Question Manager Item - moved to admin dashboard
 const QuestionManagerItem = ({ q, toggleQuestion, deleteQuestion }: { q: any, toggleQuestion: (id: string) => void, deleteQuestion: (id: string) => void }) => {
   const [expanded, setExpanded] = useState(false);
 
@@ -238,17 +367,114 @@ const QuestionManagerItem = ({ q, toggleQuestion, deleteQuestion }: { q: any, to
     </div>
   );
 };
+*/
 
-const CustomStartForm = ({ onClose }: { onClose: () => void }) => {
-  const { startTest, questions } = useStore();
-  const [count, setCount] = useState(10);
+interface ExamTypeCardProps {
+  examType: ExamType;
+  title: string;
+  description: string;
+  icon: React.ReactNode;
+  questionCount: number;
+  dueCount: number;
+  onStartExam: () => void;
+  onStartPractice: (mode: 'all' | 'spaced-repetition') => void;
+  isLoading: boolean;
+}
+
+const ExamTypeCard: React.FC<ExamTypeCardProps> = ({
+  title,
+  description,
+  icon,
+  questionCount,
+  dueCount,
+  onStartExam,
+  onStartPractice,
+  isLoading,
+}) => (
+  <motion.div
+    initial={{ opacity: 0, y: 20 }}
+    animate={{ opacity: 1, y: 0 }}
+    className="bg-transparent p-8 rounded-2xl border-2 border-white/20 hover:border-primary/50 transition-all duration-300 group relative overflow-hidden"
+  >
+    {/* Subtle glow effect on hover */}
+    <div className="absolute inset-0 bg-primary/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+    
+    <div className="relative z-10">
+      <div className="flex items-start justify-between mb-6">
+        <div className="p-3 rounded-xl bg-primary/10 text-primary group-hover:bg-primary/20 transition-colors">
+          {icon}
+        </div>
+        <div className="text-right">
+          <p className="text-muted font-mono text-sm uppercase">Questions</p>
+          <p className="text-2xl font-display font-bold">{questionCount}</p>
+        </div>
+      </div>
+
+      <h3 className="text-2xl font-display font-bold mb-1">{title}</h3>
+      <p className="text-muted text-sm mb-2">{description}</p>
+      {dueCount > 0 && (
+        <p className="text-primary text-sm font-medium mb-6">
+          <Brain className="inline w-4 h-4 mr-1" />
+          {dueCount} due for review
+        </p>
+      )}
+      {dueCount === 0 && <div className="mb-6" />}
+
+      <div className="space-y-3">
+        <button
+          onClick={onStartExam}
+          disabled={isLoading || questionCount < 39}
+          className={clsx(
+            'w-full py-3 rounded-xl font-bold transition-all flex items-center justify-center gap-2',
+            'bg-primary text-black hover:bg-primary/90',
+            (isLoading || questionCount < 39) && 'opacity-50 cursor-not-allowed'
+          )}
+        >
+          <Target size={18} />
+          Start Exam (39 Questions)
+        </button>
+        <div className="grid grid-cols-2 gap-3">
+          <button
+            onClick={() => onStartPractice('all')}
+            disabled={isLoading || questionCount === 0}
+            className="py-2 rounded-lg font-medium border border-white/20 hover:border-white hover:bg-white/5 transition-colors text-sm disabled:opacity-50"
+          >
+            Quick 20
+          </button>
+          <button
+            onClick={() => onStartPractice('spaced-repetition')}
+            disabled={isLoading || dueCount === 0}
+            className="py-2 rounded-lg font-medium border border-primary/30 text-primary hover:bg-primary/10 transition-colors text-sm disabled:opacity-50"
+          >
+            Due ({dueCount})
+          </button>
+        </div>
+      </div>
+    </div>
+  </motion.div>
+);
+
+const CustomStartForm = ({
+  examType,
+  maxQuestions,
+  onClose,
+}: {
+  examType: ExamType;
+  maxQuestions: number;
+  onClose: () => void;
+}) => {
+  const { startTest } = useStore();
+  const [count, setCount] = useState(Math.min(10, maxQuestions));
   const [immediateFeedback, setImmediateFeedback] = useState(true);
+  const [timedAudio, setTimedAudio] = useState(examType === 'oral'); // Default on for oral
 
   const handleStart = () => {
     startTest({
       mode: 'custom',
+      examType,
       questionCount: count,
       showFeedbackImmediate: immediateFeedback,
+      timedAudio: examType === 'oral' ? timedAudio : undefined,
     });
     onClose();
   };
@@ -256,39 +482,77 @@ const CustomStartForm = ({ onClose }: { onClose: () => void }) => {
   return (
     <div className="space-y-6">
       <div>
-        <label className="block text-sm font-medium text-muted mb-2">Number of Questions</label>
-        <input 
-          type="number" 
-          min="1" 
-          max={questions.length} 
-          value={count} 
-          onChange={(e) => setCount(parseInt(e.target.value))}
+        <label className="block text-sm font-medium text-muted mb-2">
+          Number of Questions
+        </label>
+        <input
+          type="number"
+          min="1"
+          max={maxQuestions}
+          value={count}
+          onChange={(e) => setCount(parseInt(e.target.value) || 1)}
           className="w-full bg-background border border-white/10 rounded-lg p-3 text-white focus:border-primary outline-none"
         />
-        <p className="text-xs text-muted mt-1">Max: {questions.length}</p>
+        <p className="text-xs text-muted mt-1">Max: {maxQuestions}</p>
       </div>
 
       <div className="flex items-center justify-between">
-        <label className="text-sm font-medium text-white">Immediate Feedback</label>
-        <button 
+        <label className="text-sm font-medium text-white">
+          Immediate Feedback
+        </label>
+        <button
           onClick={() => setImmediateFeedback(!immediateFeedback)}
           className={clsx(
-            "w-12 h-6 rounded-full transition-colors relative",
-            immediateFeedback ? "bg-primary" : "bg-white/20"
+            'w-12 h-6 rounded-full transition-colors relative',
+            immediateFeedback ? 'bg-primary' : 'bg-white/20'
           )}
         >
-          <div className={clsx(
-            "w-4 h-4 bg-black rounded-full absolute top-1 transition-all",
-            immediateFeedback ? "left-7" : "left-1"
-          )} />
+          <div
+            className={clsx(
+              'w-4 h-4 bg-black rounded-full absolute top-1 transition-all',
+              immediateFeedback ? 'left-7' : 'left-1'
+            )}
+          />
         </button>
       </div>
 
+      {/* Timed Audio toggle - only for oral exams */}
+      {examType === 'oral' && (
+        <div className="flex items-center justify-between">
+          <div>
+            <label className="text-sm font-medium text-white block">
+              Timed Audio
+            </label>
+            <p className="text-xs text-muted">Auto-advance when audio ends</p>
+          </div>
+          <button
+            onClick={() => setTimedAudio(!timedAudio)}
+            className={clsx(
+              'w-12 h-6 rounded-full transition-colors relative',
+              timedAudio ? 'bg-primary' : 'bg-white/20'
+            )}
+          >
+            <div
+              className={clsx(
+                'w-4 h-4 bg-black rounded-full absolute top-1 transition-all',
+                timedAudio ? 'left-7' : 'left-1'
+              )}
+            />
+          </button>
+        </div>
+      )}
+
       <div className="flex gap-4 pt-4">
-        <button onClick={onClose} className="flex-1 py-3 rounded-xl font-bold border border-white/10 hover:bg-white/5">
+        <button
+          onClick={onClose}
+          className="flex-1 py-3 rounded-xl font-bold border border-white/10 hover:bg-white/5"
+        >
           Cancel
         </button>
-        <button onClick={handleStart} className="flex-1 py-3 rounded-xl font-bold bg-primary text-black hover:bg-primary/90">
+        <button
+          onClick={handleStart}
+          className="flex-1 py-3 rounded-xl font-bold bg-primary text-black hover:bg-primary/90"
+        >
           Start Test
         </button>
       </div>
@@ -296,8 +560,18 @@ const CustomStartForm = ({ onClose }: { onClose: () => void }) => {
   );
 };
 
-const StatCard = ({ label, value, icon, delay }: { label: string, value: string, icon: React.ReactNode, delay: number }) => (
-  <motion.div 
+const StatCard = ({
+  label,
+  value,
+  icon,
+  delay,
+}: {
+  label: string;
+  value: string;
+  icon: React.ReactNode;
+  delay: number;
+}) => (
+  <motion.div
     initial={{ opacity: 0, scale: 0.9 }}
     animate={{ opacity: 1, scale: 1 }}
     transition={{ delay }}
@@ -311,19 +585,38 @@ const StatCard = ({ label, value, icon, delay }: { label: string, value: string,
   </motion.div>
 );
 
-const ActionButton = ({ onClick, title, description, primary }: { onClick: () => void, title: string, description: string, primary?: boolean }) => (
+const ActionButton = ({
+  onClick,
+  title,
+  description,
+  primary,
+  icon,
+}: {
+  onClick: () => void;
+  title: string;
+  description: string;
+  primary?: boolean;
+  icon?: React.ReactNode;
+}) => (
   <button
     onClick={onClick}
     className={clsx(
-      "text-left p-8 rounded-2xl border-2 transition-all duration-300 group relative overflow-hidden",
-      primary 
-        ? "bg-primary text-black border-primary hover:bg-primary/90" 
-        : "bg-transparent border-white/20 hover:border-white hover:bg-white/5"
+      'text-left p-8 rounded-2xl border-2 transition-all duration-300 group relative overflow-hidden',
+      primary
+        ? 'bg-primary text-black border-primary hover:bg-primary/90'
+        : 'bg-transparent border-white/20 hover:border-white hover:bg-white/5'
     )}
   >
     <div className="relative z-10">
-      <h3 className="text-2xl font-display font-bold mb-2">{title}</h3>
-      <p className={clsx("text-sm", primary ? "text-black/70" : "text-muted")}>{description}</p>
+      <div className="flex items-center gap-3 mb-2">
+        {icon && (
+          <span className={primary ? 'text-black' : 'text-primary'}>{icon}</span>
+        )}
+        <h3 className="text-2xl font-display font-bold">{title}</h3>
+      </div>
+      <p className={clsx('text-sm', primary ? 'text-black/70' : 'text-muted')}>
+        {description}
+      </p>
     </div>
     {primary && (
       <div className="absolute inset-0 bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform duration-300" />
@@ -331,17 +624,30 @@ const ActionButton = ({ onClick, title, description, primary }: { onClick: () =>
   </button>
 );
 
-const Button = ({ onClick, children, variant = 'default', icon }: { onClick: () => void, children: React.ReactNode, variant?: 'default' | 'outline' | 'danger', icon?: React.ReactNode }) => {
+const Button = ({
+  onClick,
+  children,
+  variant = 'default',
+  icon,
+}: {
+  onClick: () => void;
+  children: React.ReactNode;
+  variant?: 'default' | 'outline' | 'danger';
+  icon?: React.ReactNode;
+}) => {
   const variants = {
-    default: "bg-white text-black hover:bg-gray-200",
-    outline: "border border-white/20 hover:bg-white/10",
-    danger: "border border-error/50 text-error hover:bg-error/10",
+    default: 'bg-white text-black hover:bg-gray-200',
+    outline: 'border border-white/20 hover:bg-white/10',
+    danger: 'border border-error/50 text-error hover:bg-error/10',
   };
 
   return (
-    <button 
+    <button
       onClick={onClick}
-      className={clsx("px-4 py-2 rounded-lg font-medium flex items-center gap-2 transition-colors", variants[variant])}
+      className={clsx(
+        'px-4 py-2 rounded-lg font-medium flex items-center gap-2 transition-colors',
+        variants[variant]
+      )}
     >
       {icon}
       {children}

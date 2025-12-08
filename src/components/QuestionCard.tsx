@@ -1,10 +1,10 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { clsx } from 'clsx';
-import type { Question } from '../types';
+import type { DbQuestion } from '../db/database';
 
 interface QuestionCardProps {
-  question: Question;
+  question: DbQuestion;
   shuffledIndices: number[];
   onAnswer: (displayIndex: number) => void;
   showFeedback: boolean;
@@ -25,18 +25,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
   const correctDisplayIndex = shuffledIndices.indexOf(correctAnswerOriginalIndex);
 
   return (
-    <div className="w-full max-w-2xl mx-auto mt-8">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className="mb-8"
-      >
-        <h2 className="text-sm font-mono text-primary mb-2 uppercase tracking-wider">
-          {question.prompt}
-        </h2>
-      </motion.div>
-
+    <div className="w-full max-w-2xl mx-auto">
       <div className="space-y-3">
         {shuffledIndices.map((originalIndex, displayIndex) => {
           const optionText = question.options[originalIndex];
