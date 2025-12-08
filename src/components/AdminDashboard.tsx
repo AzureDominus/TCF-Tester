@@ -147,55 +147,94 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
-      <header className="sticky top-0 md:top-16 z-40 bg-background/80 backdrop-blur-lg border-b border-white/10">
-        <div className="max-w-7xl mx-auto px-4 py-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <h1 className="text-xl font-display font-bold">Admin Dashboard</h1>
-          </div>
-          
-          <div className="flex items-center gap-2">
-             {/* Tab Navigation */}
-            <nav className="flex gap-2 overflow-x-auto pb-1 md:pb-0 no-scrollbar mr-4">
-              <TabButton
-                active={activeTab === 'stats'}
-                onClick={() => handleTabChange('stats')}
-                icon={<BarChart2 className="w-4 h-4" />}
-                label="Statistics"
-              />
-              <TabButton
-                active={activeTab === 'questions'}
-                onClick={() => handleTabChange('questions')}
-                icon={<Database className="w-4 h-4" />}
-                label="Questions"
-              />
-              <TabButton
-                active={activeTab === 'history'}
-                onClick={() => handleTabChange('history')}
-                icon={<History className="w-4 h-4" />}
-                label="History"
-              />
-            </nav>
+      <header className="sticky top-0 md:top-16 z-40 bg-background/80 backdrop-blur-lg border-b border-white/10 transition-all">
+        <div className="max-w-7xl mx-auto px-4 py-3 md:py-4">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             
-            {/* Data Management */}
-            <div className="flex items-center gap-2 border-l border-white/10 pl-4">
-              <button
-                onClick={handleExport}
-                className="p-2 rounded-lg hover:bg-white/10 text-muted hover:text-white transition-colors"
-                title="Export Progress"
-              >
-                <Download className="w-5 h-5" />
-              </button>
-              <label className="p-2 rounded-lg hover:bg-white/10 text-muted hover:text-white transition-colors cursor-pointer">
-                <Upload className="w-5 h-5" />
-                <input type="file" accept=".json" onChange={handleImport} className="hidden" />
-              </label>
+            {/* Title & Mobile Actions */}
+            <div className="flex items-center justify-between">
+              <h1 className="text-xl font-display font-bold">Admin Dashboard</h1>
+              
+              {/* Mobile Only Actions */}
+              <div className="flex md:hidden items-center gap-2">
+                 <button
+                  onClick={handleExport}
+                  className="p-2 rounded-lg hover:bg-white/10 text-muted hover:text-white transition-colors"
+                >
+                  <Download className="w-5 h-5" />
+                </button>
+                <label className="p-2 rounded-lg hover:bg-white/10 text-muted hover:text-white transition-colors cursor-pointer">
+                  <Upload className="w-5 h-5" />
+                  <input type="file" accept=".json" onChange={handleImport} className="hidden" />
+                </label>
+              </div>
+            </div>
+            
+            {/* Desktop Actions & Nav */}
+            <div className="hidden md:flex items-center gap-4">
+               <nav className="flex bg-white/5 p-1 rounded-lg">
+                  {['stats', 'questions', 'history'].map((tab) => (
+                    <button
+                      key={tab}
+                      onClick={() => handleTabChange(tab as any)}
+                      className={clsx(
+                        "px-4 py-1.5 rounded-md text-sm font-medium transition-all flex items-center gap-2",
+                        activeTab === tab ? "bg-primary text-black shadow-sm" : "text-muted hover:text-white hover:bg-white/5"
+                      )}
+                    >
+                      {tab === 'stats' && <BarChart2 className="w-4 h-4" />}
+                      {tab === 'questions' && <Database className="w-4 h-4" />}
+                      {tab === 'history' && <History className="w-4 h-4" />}
+                      <span className="capitalize">{tab}</span>
+                    </button>
+                  ))}
+               </nav>
+               
+               <div className="h-6 w-px bg-white/10" />
+               
+               <div className="flex items-center gap-2">
+                  <button onClick={handleExport} className="p-2 rounded-lg hover:bg-white/10 text-muted hover:text-white" title="Export">
+                    <Download className="w-5 h-5" />
+                  </button>
+                  <label className="p-2 rounded-lg hover:bg-white/10 text-muted hover:text-white cursor-pointer" title="Import">
+                    <Upload className="w-5 h-5" />
+                    <input type="file" accept=".json" onChange={handleImport} className="hidden" />
+                  </label>
+               </div>
+            </div>
+          </div>
+
+          {/* Mobile Navigation (Segmented Control) */}
+          <div className="mt-4 md:hidden">
+            <div className="grid grid-cols-3 bg-white/5 p-1 rounded-xl">
+              {['stats', 'questions', 'history'].map((tab) => (
+                <button
+                  key={tab}
+                  onClick={() => handleTabChange(tab as any)}
+                  className="relative py-2 text-sm font-medium rounded-lg transition-colors"
+                >
+                  {activeTab === tab && (
+                    <motion.div
+                      layoutId="activeTabMobile"
+                      className="absolute inset-0 bg-primary rounded-lg shadow-sm"
+                      transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
+                    />
+                  )}
+                  <span className={clsx("relative z-10 flex items-center justify-center gap-2", activeTab === tab ? "text-black font-bold" : "text-muted")}>
+                    {tab === 'stats' && <BarChart2 className="w-4 h-4" />}
+                    {tab === 'questions' && <Database className="w-4 h-4" />}
+                    {tab === 'history' && <History className="w-4 h-4" />}
+                    <span className="capitalize hidden sm:inline">{tab}</span>
+                  </span>
+                </button>
+              ))}
             </div>
           </div>
         </div>
       </header>
 
       {/* Filters Bar */}
-      <div className="sticky top-[73px] md:top-[137px] z-30 bg-secondary/80 backdrop-blur-lg border-b border-white/5">
+      <div className="sticky top-[125px] md:top-[140px] z-30 bg-secondary/80 backdrop-blur-lg border-b border-white/5">
         <div className="max-w-7xl mx-auto px-4 md:px-6 py-3 flex flex-col md:flex-row items-stretch md:items-center gap-3 md:gap-4">
           
           {/* Filters Group */}
@@ -408,31 +447,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   );
 };
 
-// ============ Tab Button ============
-const TabButton = ({
-  active,
-  onClick,
-  icon,
-  label,
-}: {
-  active: boolean;
-  onClick: () => void;
-  icon: React.ReactNode;
-  label: string;
-}) => (
-  <button
-    onClick={onClick}
-    className={clsx(
-      'flex items-center gap-2 px-4 py-2 rounded-lg transition-all text-sm font-medium',
-      active
-        ? 'bg-primary text-black'
-        : 'hover:bg-white/5 text-muted hover:text-white'
-    )}
-  >
-    {icon}
-    <span className="hidden md:inline">{label}</span>
-  </button>
-);
+
 
 // ============ Stats Panel ============
 const StatsPanel = ({
