@@ -29,6 +29,7 @@ import {
   GraduationCap,
   Download,
   Upload,
+  Settings,
 } from 'lucide-react';
 import { clsx } from 'clsx';
 import { db, type DbQuestion, type DbQuestionStats, type DbExamResult } from '../db/database';
@@ -40,7 +41,7 @@ import { useStore, resetAllStats } from '../store/useStore';
 type MasteryFilter = 'all' | 'mastered' | 'learning' | 'new' | 'struggling';
 
 interface AdminDashboardProps {
-  initialTab?: 'stats' | 'questions' | 'history';
+  initialTab?: 'stats' | 'questions' | 'history' | 'settings';
   reviewTestId?: string;
 }
 
@@ -49,13 +50,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   initialTab = 'stats',
   reviewTestId,
 }) => {
-  const [activeTab, setActiveTab] = useState<'stats' | 'questions' | 'history'>(initialTab);
+  const [activeTab, setActiveTab] = useState<'stats' | 'questions' | 'history' | 'settings'>(initialTab);
   const [examTypeFilter, setExamTypeFilter] = useState<ExamType | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [masteryFilter, setMasteryFilter] = useState<MasteryFilter>('all');
   const [showMasteryDropdown, setShowMasteryDropdown] = useState(false);
   const [showExamTypeDropdown, setShowExamTypeDropdown] = useState(false);
+  const [showMobileNav, setShowMobileNav] = useState(false);
 
   // Debounce search
   useEffect(() => {
@@ -73,8 +75,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   }, []);
 
   // Handle tab changes with navigation
-  const handleTabChange = useCallback((tab: 'stats' | 'questions' | 'history') => {
+  const handleTabChange = useCallback((tab: 'stats' | 'questions' | 'history' | 'settings') => {
     setActiveTab(tab);
+    setShowMobileNav(false);
     // Only reset filter when explicitly changing tabs, not when clicking mastery cards
     if (tab !== 'questions') {
       setMasteryFilter('all');
@@ -152,28 +155,57 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             
             {/* Title & Mobile Actions */}
-            <div className="flex items-center justify-between">
-              <h1 className="text-xl font-display font-bold">Admin Dashboard</h1>
-              
-              {/* Mobile Only Actions */}
-              <div className="flex md:hidden items-center gap-2">
-                 <button
-                  onClick={handleExport}
-                  className="p-2 rounded-lg hover:bg-white/10 text-muted hover:text-white transition-colors"
-                >
-                  <Download className="w-5 h-5" />
-                </button>
-                <label className="p-2 rounded-lg hover:bg-white/10 text-muted hover:text-white transition-colors cursor-pointer">
-                  <Upload className="w-5 h-5" />
-                  <input type="file" accept=".json" onChange={handleImport} className="hidden" />
-                </label>
+            <div className="flex items-center justify-between w-full md:w-auto">
+              <div className="flex items-center gap-2">
+                <h1 className="text-xl font-display font-bold text-muted">Admin /</h1>
+                <div className="relative md:hidden">
+                  <button 
+                    onClick={() => setShowMobileNav(!showMobileNav)}
+                    className="flex items-center gap-2 text-xl font-display font-bold text-white"
+                  >
+                    <span className="capitalize">{activeTab}</span>
+                    <ChevronDown className={clsx("w-5 h-5 transition-transform", showMobileNav && "rotate-180")} />
+                  </button>
+                  
+                  <AnimatePresence>
+                    {showMobileNav && (
+                      <>
+                        <div className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm" onClick={() => setShowMobileNav(false)} />
+                        <motion.div
+                          initial={{ opacity: 0, y: -10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: -10 }}
+                          className="absolute top-full left-0 mt-2 w-48 bg-secondary border border-white/10 rounded-xl shadow-xl z-50 overflow-hidden"
+                        >
+                          {['stats', 'questions', 'history', 'settings'].map((tab) => (
+                            <button
+                              key={tab}
+                              onClick={() => handleTabChange(tab as any)}
+                              className={clsx(
+                                "w-full text-left px-4 py-3 text-sm font-medium hover:bg-white/5 transition-colors flex items-center gap-3",
+                                activeTab === tab ? "text-primary bg-primary/5" : "text-muted"
+                              )}
+                            >
+                              {tab === 'stats' && <BarChart2 className="w-4 h-4" />}
+                              {tab === 'questions' && <Database className="w-4 h-4" />}
+                              {tab === 'history' && <History className="w-4 h-4" />}
+                              {tab === 'settings' && <Settings className="w-4 h-4" />}
+                              <span className="capitalize">{tab}</span>
+                            </button>
+                          ))}
+                        </motion.div>
+                      </>
+                    )}
+                  </AnimatePresence>
+                </div>
+                <h1 className="text-xl font-display font-bold text-white hidden md:block">Dashboard</h1>
               </div>
             </div>
             
             {/* Desktop Actions & Nav */}
             <div className="hidden md:flex items-center gap-4">
                <nav className="flex bg-white/5 p-1 rounded-lg">
-                  {['stats', 'questions', 'history'].map((tab) => (
+                  {['stats', 'questions', 'history', 'settings'].map((tab) => (
                     <button
                       key={tab}
                       onClick={() => handleTabChange(tab as any)}
@@ -185,49 +217,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       {tab === 'stats' && <BarChart2 className="w-4 h-4" />}
                       {tab === 'questions' && <Database className="w-4 h-4" />}
                       {tab === 'history' && <History className="w-4 h-4" />}
+                      {tab === 'settings' && <Settings className="w-4 h-4" />}
                       <span className="capitalize">{tab}</span>
                     </button>
                   ))}
                </nav>
-               
-               <div className="h-6 w-px bg-white/10" />
-               
-               <div className="flex items-center gap-2">
-                  <button onClick={handleExport} className="p-2 rounded-lg hover:bg-white/10 text-muted hover:text-white" title="Export">
-                    <Download className="w-5 h-5" />
-                  </button>
-                  <label className="p-2 rounded-lg hover:bg-white/10 text-muted hover:text-white cursor-pointer" title="Import">
-                    <Upload className="w-5 h-5" />
-                    <input type="file" accept=".json" onChange={handleImport} className="hidden" />
-                  </label>
-               </div>
-            </div>
-          </div>
-
-          {/* Mobile Navigation (Segmented Control) */}
-          <div className="mt-4 md:hidden">
-            <div className="grid grid-cols-3 bg-white/5 p-1 rounded-xl">
-              {['stats', 'questions', 'history'].map((tab) => (
-                <button
-                  key={tab}
-                  onClick={() => handleTabChange(tab as any)}
-                  className="relative py-2 text-sm font-medium rounded-lg transition-colors"
-                >
-                  {activeTab === tab && (
-                    <motion.div
-                      layoutId="activeTabMobile"
-                      className="absolute inset-0 bg-primary rounded-lg shadow-sm"
-                      transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
-                    />
-                  )}
-                  <span className={clsx("relative z-10 flex items-center justify-center gap-2", activeTab === tab ? "text-black font-bold" : "text-muted")}>
-                    {tab === 'stats' && <BarChart2 className="w-4 h-4" />}
-                    {tab === 'questions' && <Database className="w-4 h-4" />}
-                    {tab === 'history' && <History className="w-4 h-4" />}
-                    <span className="capitalize hidden sm:inline">{tab}</span>
-                  </span>
-                </button>
-              ))}
             </div>
           </div>
         </div>
@@ -395,7 +389,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       </div>
 
       {/* Content */}
-      <main className="max-w-7xl mx-auto px-6 py-8">
+      <main className="max-w-7xl mx-auto px-4 md:px-6 py-8 pb-24">
         <AnimatePresence mode="wait">
           {activeTab === 'stats' && (
             <motion.div
@@ -438,6 +432,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <HistoryPanel
                 examTypeFilter={examTypeFilter}
                 reviewTestId={reviewTestId}
+              />
+            </motion.div>
+          )}
+          {activeTab === 'settings' && (
+            <motion.div
+              key="settings"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
+              transition={{ duration: 0.2 }}
+            >
+              <SettingsPanel
+                onExport={handleExport}
+                onImport={handleImport}
               />
             </motion.div>
           )}
@@ -589,22 +597,84 @@ const StatsPanel = ({
           </div>
         </div>
       </section>
+    </div>
+  );
+};
 
-      {/* Danger Zone */}
+// ============ Settings Panel ============
+const SettingsPanel = ({
+  onExport,
+  onImport,
+}: {
+  onExport: () => void;
+  onImport: (e: React.ChangeEvent<HTMLInputElement>) => void;
+}) => {
+  return (
+    <div className="space-y-8 max-w-3xl mx-auto">
+      <section>
+        <h2 className="text-2xl font-display font-bold mb-6">Data Management</h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="bg-secondary p-6 rounded-xl border border-white/10">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="p-3 rounded-lg bg-primary/10 text-primary">
+                <Download className="w-6 h-6" />
+              </div>
+              <div>
+                <h3 className="font-bold text-lg">Backup Data</h3>
+                <p className="text-sm text-muted">Export your progress to a file</p>
+              </div>
+            </div>
+            <button
+              onClick={onExport}
+              className="w-full py-3 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 transition-colors font-medium"
+            >
+              Download Backup
+            </button>
+          </div>
+
+          <div className="bg-secondary p-6 rounded-xl border border-white/10">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="p-3 rounded-lg bg-primary/10 text-primary">
+                <Upload className="w-6 h-6" />
+              </div>
+              <div>
+                <h3 className="font-bold text-lg">Restore Data</h3>
+                <p className="text-sm text-muted">Import progress from a file</p>
+              </div>
+            </div>
+            <label className="w-full py-3 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 transition-colors font-medium block text-center cursor-pointer">
+              Select File
+              <input type="file" accept=".json" onChange={onImport} className="hidden" />
+            </label>
+          </div>
+        </div>
+      </section>
+
       <section className="border-t border-white/10 pt-8">
-        <h2 className="text-xl font-display font-bold text-error mb-4">Danger Zone</h2>
-        <button
-          onClick={() => {
-            if (confirm('Are you sure you want to reset all progress? This cannot be undone.')) {
-              resetAllStats();
-              window.location.reload();
-            }
-          }}
-          className="flex items-center gap-2 px-4 py-3 rounded-xl border border-error/50 text-error hover:bg-error/10 transition-colors w-full md:w-auto justify-center"
-        >
-          <RotateCcw className="w-4 h-4" />
-          Reset All Progress
-        </button>
+        <div className="flex items-center gap-3 mb-6">
+          <AlertTriangle className="w-6 h-6 text-error" />
+          <h2 className="text-2xl font-display font-bold text-error">Danger Zone</h2>
+        </div>
+        
+        <div className="bg-error/5 border border-error/20 rounded-xl p-6">
+          <h3 className="font-bold text-lg text-error mb-2">Reset All Progress</h3>
+          <p className="text-muted mb-6">
+            This will permanently delete all your exam history, statistics, and learning progress. 
+            This action cannot be undone.
+          </p>
+          <button
+            onClick={() => {
+              if (confirm('Are you sure you want to reset all progress? This cannot be undone.')) {
+                resetAllStats();
+                window.location.reload();
+              }
+            }}
+            className="flex items-center gap-2 px-6 py-3 rounded-lg bg-error text-white font-bold hover:bg-error/90 transition-colors"
+          >
+            <RotateCcw className="w-4 h-4" />
+            Reset Everything
+          </button>
+        </div>
       </section>
     </div>
   );
