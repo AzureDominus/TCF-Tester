@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Link, useNavigate } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   ArrowLeft,
@@ -15,7 +15,6 @@ import {
   Eye,
   Headphones,
   History,
-  Home,
   RotateCcw,
   Search,
   Target,
@@ -35,7 +34,7 @@ import { clsx } from 'clsx';
 import { db, type DbQuestion, type DbQuestionStats, type DbExamResult } from '../db/database';
 import type { ExamType } from '../types';
 import { getReviewStatus } from '../utils/spacedRepetition';
-import { useStore } from '../store/useStore';
+import { useStore, resetAllStats } from '../store/useStore';
 
 // Mastery filter types
 type MasteryFilter = 'all' | 'mastered' | 'learning' | 'new' | 'struggling';
@@ -148,12 +147,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
-      <header className="sticky top-0 z-40 bg-background/80 backdrop-blur-lg border-b border-white/10">
+      <header className="sticky top-0 md:top-16 z-40 bg-background/80 backdrop-blur-lg border-b border-white/10">
         <div className="max-w-7xl mx-auto px-4 py-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <Link to="/" className="p-2 rounded-lg hover:bg-white/10 transition-colors">
-              <Home className="w-5 h-5" />
-            </Link>
             <h1 className="text-xl font-display font-bold">Admin Dashboard</h1>
           </div>
           
@@ -199,7 +195,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       </header>
 
       {/* Filters Bar */}
-      <div className="sticky top-[73px] z-30 bg-secondary/80 backdrop-blur-lg border-b border-white/5">
+      <div className="sticky top-[73px] md:top-[137px] z-30 bg-secondary/80 backdrop-blur-lg border-b border-white/5">
         <div className="max-w-7xl mx-auto px-4 md:px-6 py-3 flex flex-col md:flex-row items-stretch md:items-center gap-3 md:gap-4">
           
           {/* Filters Group */}
@@ -577,6 +573,23 @@ const StatsPanel = ({
             </p>
           </div>
         </div>
+      </section>
+
+      {/* Danger Zone */}
+      <section className="border-t border-white/10 pt-8">
+        <h2 className="text-xl font-display font-bold text-error mb-4">Danger Zone</h2>
+        <button
+          onClick={() => {
+            if (confirm('Are you sure you want to reset all progress? This cannot be undone.')) {
+              resetAllStats();
+              window.location.reload();
+            }
+          }}
+          className="flex items-center gap-2 px-4 py-3 rounded-xl border border-error/50 text-error hover:bg-error/10 transition-colors w-full md:w-auto justify-center"
+        >
+          <RotateCcw className="w-4 h-4" />
+          Reset All Progress
+        </button>
       </section>
     </div>
   );
